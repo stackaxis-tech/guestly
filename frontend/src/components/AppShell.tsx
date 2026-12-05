@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { AlertTriangle, Bell, ChevronDown, Check, Clock, LogOut, MapPin, MoreHorizontal, Settings, Sparkles, UserCheck } from "lucide-react";
+import { AlertTriangle, Bell, ChevronDown, Check, Clock, LogOut, MapPin, MoreHorizontal, Settings, Sparkles, UserCheck, UserRound, Users } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, Link } from "react-router-dom";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -7,7 +7,6 @@ import { Logo } from "./brand/Logo";
 import { Button, ErrorNote, Sheet, Spinner } from "./ui";
 import { ListGroup, ListRow } from "./mobile";
 import { PropertyLogo } from "./PropertyLogo";
-import { RoleAvatar } from "./RoleAvatar";
 import { useAlerts } from "../lib/alerts";
 import { roleLabel, useAuth } from "../lib/auth";
 import { menuFor } from "../lib/menu";
@@ -252,6 +251,9 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
+/** The two round buttons at the top right (alerts, account) share one look so they read as a pair. */
+const topIcon = "pressable relative flex size-10 shrink-0 items-center justify-center rounded-full bg-sand text-ink-soft transition-colors hover:bg-line hover:text-ink";
+
 /** The bell: things that need attention today, worked out on the device. */
 function AlertsBell() {
   const property = useCurrentProperty();
@@ -267,12 +269,13 @@ function AlertsBell() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="relative flex size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-sand"
+        className={topIcon}
         aria-label={alerts.length ? `${alerts.length} alerts` : "Alerts"}
+        title="Alerts"
       >
-        <Bell className="size-5" aria-hidden />
+        <Bell className="size-5" strokeWidth={1.8} aria-hidden />
         {alerts.length > 0 && (
-          <span className="tabular absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-full bg-brand-700 px-1 text-[10px] font-bold text-white">
+          <span className="tabular absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-700 px-1 text-[10px] font-bold text-white ring-2 ring-paper">
             {alerts.length}
           </span>
         )}
@@ -320,9 +323,12 @@ function UserMenu() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label="Account menu"
-        className="flex items-center gap-2.5 rounded-full p-0.5 text-left transition-colors hover:bg-sand lg:pr-3"
+        title="Account"
+        className="group flex items-center gap-2.5 rounded-full text-left lg:pr-2"
       >
-        <RoleAvatar role={user.role} size="sm" quiet />
+        <span className={topIcon}>
+          <UserRound className="size-5" strokeWidth={1.8} aria-hidden />
+        </span>
         <span className="min-w-0 max-lg:hidden">
           <span className="block max-w-40 truncate text-sm font-semibold">{user.name}</span>
           <span className="block text-xs text-muted">{roleLabel[user.role]}</span>
@@ -342,17 +348,17 @@ function UserMenu() {
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-sand"
           >
             <UserCheck className="size-4" aria-hidden />
-            Staff Profile
+            My profile
           </Link>
           {(user.role === "owner" || user.role === "manager") && (
             <>
               <Link
                 to="/staff"
                 onClick={() => setOpen(false)}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-sand text-brand-700"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-sand"
               >
-                <UserCheck className="size-4 text-brand-700" aria-hidden />
-                Staff & Team Logins
+                <Users className="size-4" aria-hidden />
+                Staff & team
               </Link>
               <Link
                 to="/settings"
