@@ -47,9 +47,9 @@ export function useAlerts(property: Property, role: User["role"] | undefined): A
   }
   const b = property.billing;
   if (b && canManage(role)) {
-    if (b.state === "expired") out.push({ id: "plan", icon: AlertTriangle, title: "Gustlog plan expired", body: "The app is read-only until you renew.", to: "/billing", tone: "danger" });
-    else if (b.state === "grace") out.push({ id: "plan", icon: AlertTriangle, title: "Gustlog plan ended", body: `Renew within ${plural(b.graceDaysLeft, "day", "days")} to avoid read-only mode.`, to: "/billing", tone: "warn" });
-    else if (b.daysLeft <= 7) out.push({ id: "plan", icon: AlertTriangle, title: b.state === "trial" ? "Free trial ending" : "Plan renewal due", body: b.daysLeft === 0 ? "Ends today." : `${plural(b.daysLeft, "day", "days")} left.`, to: "/billing", tone: "info" });
+    if (b.state === "expired") out.push({ id: "plan", icon: AlertTriangle, title: "Gustlog plan expired", body: "The app is read-only until you renew.", to: "/settings/plan", tone: "danger" });
+    else if (b.state === "grace") out.push({ id: "plan", icon: AlertTriangle, title: "Gustlog plan ended", body: `Renew within ${plural(b.graceDaysLeft, "day", "days")} to avoid read-only mode.`, to: "/settings/plan", tone: "warn" });
+    else if (b.daysLeft <= 7) out.push({ id: "plan", icon: AlertTriangle, title: b.state === "trial" ? "Free trial ending" : "Plan renewal due", body: b.daysLeft === 0 ? "Ends today." : `${plural(b.daysLeft, "day", "days")} left.`, to: "/settings/plan", tone: "info" });
   }
   return out;
 }

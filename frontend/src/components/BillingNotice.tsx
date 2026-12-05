@@ -18,7 +18,7 @@ export function BlockedNotice({ title, body }: { title: string; body: string }) 
       <h2 className="text-base font-semibold">{title}</h2>
       <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{body}</p>
       {manager ? (
-        <Link to="/billing" className="pressable mt-5 inline-flex h-11 items-center rounded-lg bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800">
+        <Link to="/settings/plan" className="pressable mt-5 inline-flex h-11 items-center rounded-lg bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800">
           See plans
         </Link>
       ) : (

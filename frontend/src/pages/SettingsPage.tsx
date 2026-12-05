@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, BarChart3, BedDouble, Building2, Check, CreditCard, ImageIcon, MessageCircle, Pencil, Plus, Receipt, Search, UserCheck, UserCircle, Users, type LucideIcon } from "lucide-react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { ListGroup, ListRow, SearchBar, SubPageHeader } from "../components/mobile";
 import clsx from "clsx";
 import { createContext, useContext, useEffect, useState } from "react";
@@ -16,6 +16,7 @@ import { useCurrentProperty, type Property } from "../lib/property";
 import { LogoPicker } from "../components/PropertyLogo";
 import { PoweredBy } from "../components/PoweredBy";
 import { useRoomTypes, type RoomType } from "../lib/rooms";
+import { modeLabel, openRazorpay, startPayment, useBillingInfo, usePlanPayments } from "../lib/billing";
 
 type SectionId = "profile" | "logo" | "front-desk" | "messages" | "room-types" | "plan";
 
@@ -60,7 +61,7 @@ const sections: Record<SectionId, { title: string; body: string; render: (readOn
   "front-desk": { title: "Front desk, GST & stay rules", body: "Used in guest messages and on every bill.", render: (ro) => <FrontDeskCard readOnly={ro} /> },
   messages: { title: "WhatsApp messages", body: "The wording sent to guests. Staff always see a preview before WhatsApp opens.", render: (ro) => <MessagesCard readOnly={ro} /> },
   "room-types": { title: "Room types & tariffs", body: "Base nightly rates before GST. You can still adjust the rate at check-in.", render: (ro) => <RoomTypes readOnly={ro} /> },
-  plan: { title: "Gustlog plan", body: "Billed per property. To renew or change your plan, contact Gustlog.", render: () => <PlanCard /> },
+  plan: { title: "Gustlog plan", body: "Billed per property. Renew online here, or contact Gustlog to change your plan.", render: () => <PlanCard /> },
 };
 
 function filterGroups(q: string) {
@@ -501,7 +502,7 @@ function PlanCard() {
   return (
     <div className="flex flex-col gap-4">
       <Card>
-        <SectionHeader title="Your Gustlog plan" body="Billed per property. To renew or change your plan, contact Gustlog." />
+        <SectionHeader title="Your Gustlog plan" body="Billed per property. Renew online here, or contact Gustlog to change your plan." />
         <div className="px-5 py-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -539,9 +540,11 @@ function PlanCard() {
           )}
           {b.state === "expired" && (
             <p className="mt-4 rounded-lg bg-danger-bg px-4 py-3 text-sm text-danger">
-              Gustlog is read-only. Your data is safe; contact Gustlog to renew and everything opens again.
+              Gustlog is read-only. Your data is safe; renew and everything opens again.
             </p>
           )}
+
+          <RenewAction propertyId={property.id} trial={s.isTrial} />
         </div>
       </Card>
 
@@ -564,8 +567,86 @@ function PlanCard() {
         </dl>
       </Card>
 
-      <p className="px-1 text-[13px] text-muted">Gustlog sends a receipt link with every payment you make.</p>
+      <PaymentHistory propertyId={property.id} />
     </div>
+  );
+}
+
+/** The one main action on the plan screen: pay online. The server decides the gateway and the amount. */
+function RenewAction({ propertyId, trial }: { propertyId: string; trial: boolean }) {
+  const info = useBillingInfo(propertyId);
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (info.isPending) return null;
+  const i = info.data;
+  if (!i?.online) {
+    return (
+      <p className="mt-5 border-t border-line/70 pt-4 text-sm text-muted">
+        Online payment is coming soon. To renew now, contact Gustlog.
+      </p>
+    );
+  }
+  const pay = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const c = await startPayment(propertyId);
+      if (c.checkoutPath) navigate(c.checkoutPath);
+      else if (c.razorpay) await openRazorpay(c.razorpay);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn’t start the payment. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-5 flex flex-col gap-3 border-t border-line/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm text-muted">{i.methods}</p>
+      <Button onClick={pay} loading={busy} className="w-full sm:w-auto">
+        {trial ? "Subscribe" : "Renew"} for {rupees(i.amount)}
+      </Button>
+      {error && <p className="text-sm text-danger sm:basis-full" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+function PaymentHistory({ propertyId }: { propertyId: string }) {
+  const q = usePlanPayments(propertyId);
+  const day = (iso: string) => new Date(iso.slice(0, 10) + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return (
+    <Card>
+      <div className="px-5 pb-1 pt-4">
+        <h3 className="font-display text-[15px] font-bold">Payment history</h3>
+      </div>
+      {q.isPending ? (
+        <div className="px-5 py-6"><Spinner label="Loading payments" /></div>
+      ) : q.isError ? (
+        <div className="px-5 py-4"><ErrorNote message="Couldn’t load your payments." onRetry={() => q.refetch()} /></div>
+      ) : !q.data?.length ? (
+        <p className="px-5 pb-5 pt-2 text-sm text-muted">No payments yet. Each payment you make gets a receipt link here.</p>
+      ) : (
+        <ul className="divide-y divide-line/70">
+          {q.data.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-4 px-5 py-3.5">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">
+                  <span className={clsx("tabular", p.voided && "text-muted line-through")}>{rupees(p.amount)}</span>
+                  <span className="ml-2 text-muted">{modeLabel[p.mode]}</span>
+                  {p.voided && <span className="ml-2 rounded-full bg-sand px-2 py-0.5 text-xs font-semibold text-ink-soft">Void</span>}
+                </p>
+                <p className="mt-0.5 text-[13px] text-muted">
+                  {day(p.paidOn)}, for {day(p.periodFrom)} to {day(p.periodTo)}
+                </p>
+              </div>
+              <a href={p.receiptUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 text-sm font-semibold text-ink-soft underline-offset-2 hover:text-ink hover:underline">
+                Receipt
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 

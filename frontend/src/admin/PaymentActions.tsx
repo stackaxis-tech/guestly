@@ -98,6 +98,11 @@ function VoidPaymentSheet({ payment: p, onClose }: { payment: Payment; onClose: 
     >
       <div className="flex flex-col gap-4">
         {save.error && !(save.error instanceof ApiError && save.error.fields) && <ErrorNote message={save.error.message} />}
+        {p.mode === "online" && (
+          <p className="rounded-lg bg-accent-50 px-4 py-3 text-sm text-accent-700">
+            This was paid online ({p.reference}). Voiding doesn’t send the money back: refund it in the Razorpay dashboard too.
+          </p>
+        )}
         <p className="text-sm text-ink-soft">
           The property's paid-until date goes back to what it was before this payment. The receipt number stays on record, marked void,
           and its link shows "Void". This can't be undone, so record the payment again if it was valid.

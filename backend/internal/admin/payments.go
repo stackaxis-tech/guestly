@@ -89,62 +89,18 @@ func (p *paymentDetails) normalize(f map[string]string, prefix string) {
 
 // recordPayment stores a payment, issues a receipt number, and extends the property's subscription.
 func (h *Handler) recordPayment(ctx context.Context, tx pgx.Tx, orgID, propertyID string, in paymentDetails) (*Payment, error) {
-	var sub billing.Subscription
-	err := tx.QueryRow(ctx, `
-		SELECT id, plan, amount, period_months, is_trial, starts_on, ends_on, grace_days
-		FROM subscriptions WHERE property_id = $1 FOR UPDATE`, propertyID).
-		Scan(&sub.ID, &sub.Plan, &sub.Amount, &sub.PeriodMonths, &sub.IsTrial, &sub.StartsOn, &sub.EndsOn, &sub.GraceDays)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, httpx.Conflict("This property has no plan yet. Set up its plan first.")
-	}
+	admin := auth.FromContext(ctx).UserID
+	rec, err := billing.RecordPayment(ctx, tx, orgID, propertyID, billing.Received{
+		Amount: in.Amount, Mode: in.Mode, Reference: in.Reference, PaidOn: in.paidOn, Months: in.Months,
+		Notes: in.Notes, RecordedBy: &admin,
+	})
 	if err != nil {
 		return nil, err
 	}
-
-	if in.Reference != "" {
-		var dup bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM client_payments WHERE mode = $1 AND lower(reference) = lower($2) AND voided_at IS NULL)`,
-			in.Mode, in.Reference).Scan(&dup); err != nil {
-			return nil, err
-		}
-		if dup {
-			return nil, httpx.Invalid(map[string]string{"reference": "A payment with this reference is already recorded."})
-		}
-	}
-
-	months := in.Months
-	if months == 0 {
-		months = sub.PeriodMonths
-	}
-	from, to := sub.ExtendFrom(in.paidOn, months)
-
-	fy := billing.FinancialYear(in.paidOn)
-	var n int
-	if err := tx.QueryRow(ctx, `
-		INSERT INTO receipt_counters (financial_year, last_no) VALUES ($1, 1)
-		ON CONFLICT (financial_year) DO UPDATE SET last_no = receipt_counters.last_no + 1
-		RETURNING last_no`, fy).Scan(&n); err != nil {
-		return nil, err
-	}
-
-	var token string
-	p := Payment{ClientID: orgID, PropertyID: propertyID, Amount: in.Amount, Mode: in.Mode, Reference: in.Reference,
-		PaidOn: in.paidOn, ReceiptNo: billing.ReceiptNo(fy, n), PeriodFrom: from, PeriodTo: to, Notes: in.Notes}
-	if err := tx.QueryRow(ctx, `
-		INSERT INTO client_payments (organization_id, property_id, amount, mode, reference, paid_on, receipt_no,
-			period_from, period_to, notes, recorded_by, prev_ends_on, prev_is_trial)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id, created_at, public_token`,
-		orgID, propertyID, in.Amount, in.Mode, in.Reference, in.paidOn, p.ReceiptNo, from, to, in.Notes,
-		auth.FromContext(ctx).UserID, sub.EndsOn, sub.IsTrial).Scan(&p.ID, &p.CreatedAt, &token); err != nil {
-		return nil, err
-	}
-	p.CanVoid = true
-	p.ReceiptURL = h.receiptURL(token)
-	if _, err := tx.Exec(ctx, `UPDATE subscriptions SET ends_on = $2, is_trial = false, updated_at = now() WHERE id = $1`,
-		sub.ID, to); err != nil {
-		return nil, err
-	}
-	return &p, nil
+	return &Payment{ID: rec.ID, ClientID: orgID, PropertyID: propertyID, Amount: in.Amount, Mode: in.Mode,
+		Reference: in.Reference, PaidOn: in.paidOn, ReceiptNo: rec.ReceiptNo, PeriodFrom: rec.PeriodFrom,
+		PeriodTo: rec.PeriodTo, Notes: in.Notes, CreatedAt: rec.CreatedAt, CanVoid: true,
+		ReceiptURL: h.receiptURL(rec.PublicToken)}, nil
 }
 
 func (h *Handler) RecordPayment(w http.ResponseWriter, r *http.Request) error {
@@ -189,7 +145,7 @@ func (h *Handler) RecordPayment(w http.ResponseWriter, r *http.Request) error {
 func (h *Handler) queryPayments(ctx context.Context, clientID string, limit int) ([]Payment, error) {
 	rows, err := h.DB.Query(ctx, `
 		SELECT cp.id, o.id, o.name, p.id, p.name, cp.amount, cp.mode, cp.reference, cp.paid_on, cp.receipt_no,
-			cp.period_from, cp.period_to, cp.notes, coalesce(a.name, ''), cp.created_at,
+			cp.period_from, cp.period_to, cp.notes, coalesce(a.name, CASE WHEN cp.mode = 'online' THEN 'Online' ELSE '' END), cp.created_at,
 			cp.voided_at, cp.void_reason, cp.public_token,
 			(cp.voided_at IS NULL AND NOT EXISTS (
 				SELECT 1 FROM client_payments n

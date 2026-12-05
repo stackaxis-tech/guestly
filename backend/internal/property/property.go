@@ -459,7 +459,13 @@ func ID(ctx context.Context) string {
 
 // Access resolves {propertyID} from the URL, rejects principals who can't access it,
 // and blocks writes once the property's Gustlog subscription is past its grace period.
-func (h *Handler) Access(next http.Handler) http.Handler {
+func (h *Handler) Access(next http.Handler) http.Handler { return h.access(next, false) }
+
+// AccessAllowLapsed is Access without the read-only block, for paying the plan: a property whose plan has
+// lapsed must still be able to renew it. Suspended clients are still refused.
+func (h *Handler) AccessAllowLapsed(next http.Handler) http.Handler { return h.access(next, true) }
+
+func (h *Handler) access(next http.Handler, allowLapsed bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := chi.URLParam(r, "propertyID")
 		p := auth.FromContext(r.Context())
@@ -485,7 +491,7 @@ func (h *Handler) Access(next http.Handler) http.Handler {
 			httpx.WriteError(w, r, httpx.Forbidden("This account is paused. Please contact Gustlog support."))
 			return
 		}
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		if !allowLapsed && r.Method != http.MethodGet && r.Method != http.MethodHead {
 			readOnly := ends == nil // no subscription at all: treat as lapsed
 			var st billing.Status
 			if ends != nil {

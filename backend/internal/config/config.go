@@ -20,6 +20,12 @@ type Config struct {
 	UploadDir      string
 	DataKey        string // hex AES-256 key for guest ID data; required in production
 	Production     bool
+
+	// Online plan payments: "test" (development only), "razorpay", or "off".
+	PaymentProvider       string
+	RazorpayKeyID         string
+	RazorpayKeySecret     string
+	RazorpayWebhookSecret string
 }
 
 func Load() Config {
@@ -36,6 +42,11 @@ func Load() Config {
 		UploadDir:      env("UPLOAD_DIR", "var/uploads"),
 		DataKey:        os.Getenv("DATA_KEY"),
 		Production:     env("GUESTLY_ENV", "development") == "production",
+
+		PaymentProvider:       env("PAYMENT_PROVIDER", "test"),
+		RazorpayKeyID:         os.Getenv("RAZORPAY_KEY_ID"),
+		RazorpayKeySecret:     os.Getenv("RAZORPAY_KEY_SECRET"),
+		RazorpayWebhookSecret: os.Getenv("RAZORPAY_WEBHOOK_SECRET"),
 	}
 }
 

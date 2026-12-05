@@ -34,6 +34,12 @@ services:
       GUESTLY_ENV: production
       DATA_KEY: ${DATA_KEY:?set DATA_KEY in .env (back it up, ID data is unreadable without it)}
       TZ: Asia/Kolkata
+      # Online plan payments. Off until the three RAZORPAY_* values are set in .env
+      # (the test gateway never runs in production).
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-razorpay}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
     volumes:
       - ./bin:/app:ro
       - uploads:/data/uploads

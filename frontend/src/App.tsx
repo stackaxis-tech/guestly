@@ -25,7 +25,8 @@ import { InvoicePage, PublicInvoicePage } from "./pages/InvoicePage";
 import { PublicReceiptPage } from "./pages/ReceiptPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { TodayPage } from "./pages/TodayPage";
-import { BillingPage } from "./pages/BillingPage";
+import { PaymentResultPage } from "./pages/billing/PaymentResultPage";
+import { TestCheckoutPage } from "./pages/billing/TestCheckoutPage";
 import { StaffProfilePage } from "./pages/StaffProfilePage";
 import { StaffPage } from "./pages/StaffPage";
 
@@ -89,7 +90,10 @@ function HotelApp() {
           <Route path="preview/:concept?" element={<PreviewPage />} />
           <Route path="settings" element={<RequireRole roles={["owner", "manager"]}><SettingsPage /></RequireRole>} />
           <Route path="settings/:section" element={<RequireRole roles={["owner", "manager"]}><SettingsSectionPage /></RequireRole>} />
-          <Route path="billing" element={<RequireRole roles={["owner", "manager"]}><BillingPage /></RequireRole>} />
+          {/* The old billing page now lives in Settings; keep the path for links already out there. */}
+          <Route path="billing" element={<Navigate to="/settings/plan" replace />} />
+          <Route path="billing/pay/:orderId" element={<RequireRole roles={["owner", "manager"]}><TestCheckoutPage /></RequireRole>} />
+          <Route path="billing/result" element={<RequireRole roles={["owner", "manager"]}><PaymentResultPage /></RequireRole>} />
         </Route>
         {/* A signed-in user opening an invite (e.g. someone else's) is sent home. */}
         <Route path="*" element={<Navigate to="/" replace />} />

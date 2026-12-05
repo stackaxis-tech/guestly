@@ -82,7 +82,7 @@ export type Payment = {
   propertyId: string;
   propertyName: string;
   amount: number;
-  mode: "upi" | "bank" | "cash" | "other";
+  mode: "upi" | "bank" | "cash" | "other" | "online";
   reference: string;
   paidOn: string;
   receiptNo: string;
@@ -182,7 +182,7 @@ export const billingStateMeta: Record<string, { label: string; className: string
   expired: { label: "Expired, read-only", className: "bg-danger-bg text-danger" },
 };
 
-export const modeLabel: Record<Payment["mode"], string> = { upi: "UPI", bank: "Bank transfer", cash: "Cash", other: "Other" };
+export const modeLabel: Record<Payment["mode"], string> = { upi: "UPI", bank: "Bank transfer", cash: "Cash", other: "Other", online: "Paid online" };
 
 export const planLabel = (plan: string, months: number) =>
   plan === "annual" ? "Annual" : plan === "monthly" ? "Monthly" : `Every ${months} months`;

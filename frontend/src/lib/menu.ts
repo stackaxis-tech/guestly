@@ -59,7 +59,7 @@ export const menu: MenuItem[] = [
   { id: "staff", label: "Staff", icon: UserCheck, to: "/staff", roles: MANAGERS, nav: "desktop", quick: true, more: true },
   { id: "profile", label: "My profile", short: "Profile", icon: UserCircle, to: "/profile", roles: ALL, quick: true, more: true },
   { id: "settings", label: "Settings", icon: Settings, to: "/settings", roles: MANAGERS, more: true },
-  { id: "billing", label: "Gustlog plan", icon: CreditCard, to: "/billing", roles: MANAGERS, more: true },
+  { id: "billing", label: "Gustlog plan", icon: CreditCard, to: "/settings/plan", roles: MANAGERS, more: true },
 ];
 
 export function menuFor(role: Role | undefined, where: "nav" | "quick" | "more"): MenuItem[] {

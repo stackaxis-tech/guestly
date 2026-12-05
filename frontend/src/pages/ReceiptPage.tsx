@@ -12,7 +12,7 @@ type Receipt = {
   clientName: string;
   propertyName: string;
   amount: number;
-  mode: "upi" | "bank" | "cash" | "other";
+  mode: "upi" | "bank" | "cash" | "other" | "online";
   reference: string;
   paidOn: string;
   periodFrom: string;
@@ -21,7 +21,7 @@ type Receipt = {
   voidedAt: string | null;
 };
 
-const modeLabel: Record<Receipt["mode"], string> = { upi: "UPI", bank: "Bank transfer", cash: "Cash", other: "Other" };
+const modeLabel: Record<Receipt["mode"], string> = { upi: "UPI", bank: "Bank transfer", cash: "Cash", other: "Other", online: "Paid online" };
 
 // Dates arrive as midnight UTC; read only the date part so no time zone can shift the day.
 const day = (iso: string) =>
