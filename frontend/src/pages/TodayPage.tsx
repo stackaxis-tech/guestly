@@ -2,21 +2,16 @@ import clsx from "clsx";
 import { ArrowRight, LogIn, Sparkles, Star, UserPlus, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button, Card, PageHeader } from "../components/ui";
+import { Button, Card } from "../components/ui";
+import { Greeting } from "../components/Greeting";
 import { WhatsAppSend } from "../components/WhatsAppSend";
 import { canManage, useAuth } from "../lib/auth";
-import { todayLabel } from "../lib/format";
 import { useCurrentProperty } from "../lib/property";
 import { statusMeta, useRooms, type RoomStatus } from "../lib/rooms";
 import { addDays, dayLabel, hotelToday, useReservations } from "../lib/reservations";
 import { useStays, type StaySummary } from "../lib/stays";
 import { StayRow } from "./GuestsPage";
 import { MobileToday } from "./MobileToday";
-
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
 
 /** True at Tailwind's lg breakpoint and up (1024px). */
 function useIsDesktop() {
@@ -43,7 +38,6 @@ function DesktopToday() {
   const stays = useStays(property.id, "in_house");
   const sessionStays = useStays(property.id, "today_session");
   const s = rooms.data?.summary;
-  const firstName = user?.name.split(" ")[0] ?? "";
   const [reviewStay, setReviewStay] = useState<StaySummary | null>(null);
 
   const todayIso = hotelToday();
@@ -63,24 +57,21 @@ function DesktopToday() {
 
   return (
     <>
-      <PageHeader
-        title={`${greeting()}, ${firstName}`}
-        description={`${todayLabel()}, ${property.name}`}
-        actions={
-          <div className="flex items-center gap-2">
-            {canManage(user?.role) && (
-              <Link to="/staff">
-                <Button variant="secondary" icon={<UserPlus className="size-4" />}>Staff logins</Button>
-              </Link>
-            )}
-            {!isHousekeeping && (
-              <Link to="/check-in">
-                <Button icon={<LogIn className="size-4" />}>New check-in</Button>
-              </Link>
-            )}
-          </div>
-        }
-      />
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <Greeting name={user?.name} place={property.name} size="desktop" />
+        <div className="flex items-center gap-2">
+          {canManage(user?.role) && (
+            <Link to="/staff">
+              <Button variant="secondary" icon={<UserPlus className="size-4" />}>Staff logins</Button>
+            </Link>
+          )}
+          {!isHousekeeping && (
+            <Link to="/check-in">
+              <Button icon={<LogIn className="size-4" />}>New check-in</Button>
+            </Link>
+          )}
+        </div>
+      </header>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {(["ready", "occupied", "cleaning", "maintenance"] as RoomStatus[]).map((k) => (

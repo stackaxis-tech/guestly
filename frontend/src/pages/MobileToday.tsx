@@ -12,7 +12,8 @@ import { Fab, QuickActions, SearchBar, SegmentedTabs, StayCard, stayTone, type Q
 import { EmptyState } from "../components/ui";
 import { WhatsAppSend } from "../components/WhatsAppSend";
 import { useAuth } from "../lib/auth";
-import { rupees, todayLabel } from "../lib/format";
+import { rupees } from "../lib/format";
+import { Greeting } from "../components/Greeting";
 import { quickActionsFor, type BadgeContext } from "../lib/menu";
 import { useCurrentProperty } from "../lib/property";
 import { addDays, dayLabel, hotelToday, useReservations, type Reservation } from "../lib/reservations";
@@ -20,11 +21,6 @@ import { statusMeta, useRooms, type RoomStatus } from "../lib/rooms";
 import { useStays, type StaySummary } from "../lib/stays";
 
 type Tab = "in_house" | "arrivals" | "departures";
-
-const greeting = () => {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-};
 
 const matches = (needle: string, ...fields: string[]) => !needle || fields.some((f) => f.toLowerCase().includes(needle));
 
@@ -65,11 +61,8 @@ export function MobileToday() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="font-display text-[22px] leading-tight font-bold">
-          {greeting()}, {user?.name.split(" ")[0]}
-        </h1>
-        <p className="mt-0.5 text-sm text-muted">{todayLabel()}</p>
+      <div className="pt-1 pb-1">
+        <Greeting name={user?.name} />
       </div>
 
       {/* Room status strip */}
