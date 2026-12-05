@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { AlertTriangle, Bell, ChevronDown, Check, Clock, LogOut, MapPin, MoreHorizontal, Settings, Sparkles, UserCheck, UserRound, Users } from "lucide-react";
+import { AlertTriangle, Bell, CalendarClock, ChevronDown, Check, Clock, LogOut, MapPin, MoreHorizontal, Settings, UserCheck, UserRound, Users } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, Link } from "react-router-dom";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -393,18 +393,15 @@ function BillingBanner() {
 
   if (b.state === "trial" && !(isTrial && usage && usage.exceeded)) {
     const urgent = b.daysLeft <= 3;
-    const tone = urgent
-      ? "border-danger/30 bg-danger-bg text-danger"
-      : b.daysLeft <= 7
-        ? "border-accent-300 bg-accent-50 text-accent-700"
-        : "border-brand-200 bg-brand-50 text-brand-700";
+    // Calm while there is time; gold in the last week; red only in the last three days.
+    const tone = urgent ? "bg-danger-bg text-danger" : b.daysLeft <= 7 ? "bg-accent-50 text-accent-700" : "bg-sand text-ink-soft";
     const pct = usage ? Math.min(100, Math.round((usage.total / Math.max(1, usage.limit)) * 100)) : 0;
     const daysText = b.daysLeft === 0 ? "Ends today" : `${days(b.daysLeft)} left`;
     return (
       <div className="surface mb-5 flex flex-col gap-3 px-3.5 py-3.5 sm:mb-6 sm:flex-row sm:items-center sm:px-5 sm:py-4" role="status">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          <span className={clsx("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border", tone)}>
-            {urgent ? <AlertTriangle className="size-4" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
+          <span className={clsx("flex size-10 shrink-0 items-center justify-center rounded-xl", tone)}>
+            {urgent ? <AlertTriangle className="size-5" strokeWidth={1.8} aria-hidden /> : <CalendarClock className="size-5" strokeWidth={1.8} aria-hidden />}
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -415,13 +412,13 @@ function BillingBanner() {
             </div>
             <p className="mt-0.5 text-[13px] leading-snug text-muted sm:text-sm">
               {usage
-                ? `You're on the free trial (${usage.total} of ${usage.limit} free entries used across rooms, check-ins, and reservations).`
-                : "You're on the 30-day free trial with full access to all Gustlog features."}
+                ? `You’re on the free trial (${usage.total} of ${usage.limit} free entries used across rooms, check-ins, and reservations).`
+                : "You’re on the 30-day free trial with full access to all Gustlog features."}
             </p>
             {usage && (
               <div className="mt-2 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-sand">
                 <div
-                  className={clsx("h-full w-full origin-left rounded-full transition-transform duration-300", urgent ? "bg-danger" : "bg-brand-700")}
+                  className={clsx("h-full w-full origin-left rounded-full transition-transform duration-300", urgent ? "bg-danger" : "bg-ink-soft")}
                   style={{ transform: `scaleX(${pct / 100})` }}
                 />
               </div>
