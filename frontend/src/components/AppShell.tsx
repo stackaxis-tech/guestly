@@ -38,7 +38,7 @@ export function AppShell() {
       <header
         className={clsx(
           "sticky top-0 z-20 bg-paper pt-[env(safe-area-inset-top)] transition-shadow duration-200",
-          scrolled ? "shadow-[0_1px_0_rgb(36_36_36/0.06),0_6px_16px_-10px_rgb(36_36_36/0.25)]" : "shadow-[0_1px_0_rgb(36_36_36/0.06)]",
+          scrolled ? "shadow-[var(--shadow-raised)]" : "shadow-[var(--shadow-hairline)]",
         )}
       >
         <div className="mx-auto flex h-14 w-full items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6 lg:h-[72px] lg:px-9">
@@ -235,7 +235,7 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const items = menuFor(user?.role, "more");
   if (!user) return null;
   return (
-    <Sheet open={open} onClose={onClose} title="More" description={`${user.name} · ${roleLabel[user.role]}`}>
+    <Sheet open={open} onClose={onClose} title="More" description={`${user.name}, ${roleLabel[user.role]}`}>
       <div className="flex flex-col gap-4">
         {items.length > 0 && (
           <ListGroup>
@@ -415,8 +415,8 @@ function BillingBanner() {
             {usage && (
               <div className="mt-2 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-sand">
                 <div
-                  className={clsx("h-full rounded-full transition-all", urgent ? "bg-danger" : "bg-brand-700")}
-                  style={{ width: `${pct}%` }}
+                  className={clsx("h-full w-full origin-left rounded-full transition-transform duration-300", urgent ? "bg-danger" : "bg-brand-700")}
+                  style={{ transform: `scaleX(${pct / 100})` }}
                 />
               </div>
             )}

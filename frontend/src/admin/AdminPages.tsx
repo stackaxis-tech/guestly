@@ -54,7 +54,7 @@ export function AdminDashboard() {
     <>
       <PageHeader eyebrow="Gustlog console"
         title="Dashboard"
-        description={`${d.counts.total} clients · ${d.properties} properties`}
+        description={`${d.counts.total} clients, ${d.properties} properties`}
         actions={
           <Link to="/admin/clients/new">
             <Button icon={<Plus className="size-4" />}>New client</Button>
@@ -139,7 +139,7 @@ export function AdminDashboard() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{p.clientName}</span>
                     <span className="block truncate text-xs text-muted">
-                      {formatDate(p.paidOn)} · {modeLabel[p.mode]}
+                      {formatDate(p.paidOn)}, {modeLabel[p.mode]}
                     </span>
                   </span>
                   <span className="tabular font-semibold">{rupees(p.amount)}</span>
@@ -245,7 +245,7 @@ export function ClientsPage() {
         </Card>
       ) : (
         <Card className="overflow-hidden">
-          <div className="hidden grid-cols-[2fr_1fr_1fr_1fr_24px] gap-4 border-b border-line bg-sand/50 px-5 py-2.5 text-xs font-semibold tracking-wide text-muted uppercase md:grid">
+          <div className="hidden grid-cols-[2fr_1fr_1fr_1fr_24px] gap-4 border-b border-line bg-sand/50 px-5 py-2.5 text-xs font-semibold text-muted md:grid">
             <span>Client</span>
             <span>Status</span>
             <span>Next renewal</span>
@@ -264,7 +264,7 @@ export function ClientsPage() {
                     <span className="min-w-0">
                       <span className="block truncate font-semibold">{c.name}</span>
                       <span className="block truncate text-xs text-muted">
-                        {c.contactName || "—"} · {c.contactPhone} · {c.propertyCount} {c.propertyCount === 1 ? "property" : "properties"}
+                        {c.contactName || "No contact"}, {c.contactPhone}, {c.propertyCount} {c.propertyCount === 1 ? "property" : "properties"}
                       </span>
                     </span>
                   </span>
@@ -291,7 +291,7 @@ export function PaymentsTable({ payments, showClient = true }: { payments: Payme
     <div className="overflow-x-auto">
       <table className="w-full min-w-[860px] text-sm">
         <thead>
-          <tr className="border-b border-line bg-sand/50 text-left text-xs font-semibold tracking-wide text-muted uppercase">
+          <tr className="border-b border-line bg-sand/50 text-left text-xs font-semibold text-muted">
             <th className="px-5 py-2.5 font-semibold">Paid on</th>
             {showClient && <th className="px-3 py-2.5 font-semibold">Client</th>}
             <th className="px-3 py-2.5 font-semibold">Property</th>
@@ -319,7 +319,7 @@ export function PaymentsTable({ payments, showClient = true }: { payments: Payme
                 {p.reference && <span className="block font-mono text-xs text-muted">{p.reference}</span>}
               </td>
               <td className="px-3 py-3 whitespace-nowrap text-muted">
-                {formatDate(p.periodFrom)} – {formatDate(p.periodTo)}
+                {formatDate(p.periodFrom)} to {formatDate(p.periodTo)}
               </td>
               <td className="px-3 py-3 font-mono text-xs whitespace-nowrap">
                 {p.receiptNo}
@@ -420,9 +420,9 @@ export function ActivityPage() {
                 const detail = e.details ?? {};
                 const extra =
                   e.action === "payment.recorded"
-                    ? `${rupees(Number(detail.amount ?? 0))} · ${String(detail.receipt ?? "")}`
+                    ? `${rupees(Number(detail.amount ?? 0))}, ${String(detail.receipt ?? "")}`
                     : e.action === "payment.voided"
-                      ? `${rupees(Number(detail.amount ?? 0))} · ${String(detail.receipt ?? "")} · Reason: ${String(detail.reason ?? "")}`
+                      ? `${rupees(Number(detail.amount ?? 0))}, ${String(detail.receipt ?? "")}, Reason: ${String(detail.reason ?? "")}`
                       : typeof detail.reason === "string" && detail.reason
                       ? `Reason: ${detail.reason}`
                       : "";

@@ -78,12 +78,12 @@ export function BillingPage() {
         <div className="p-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             <div>
-              <p className="text-xs text-muted uppercase tracking-wider">Plan</p>
+              <p className="text-xs text-muted">Plan</p>
               <p className="mt-1 font-display text-xl font-bold">{planName}</p>
               <p className="text-xs text-muted">₹899 / month</p>
             </div>
             <div>
-              <p className="text-xs text-muted uppercase tracking-wider">Status</p>
+              <p className="text-xs text-muted">Status</p>
               <p className="mt-1 font-semibold capitalize">
                 {b?.state === "trial" ? (
                   <span className="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">
@@ -101,7 +101,7 @@ export function BillingPage() {
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted uppercase tracking-wider">
+              <p className="text-xs text-muted">
                 {b?.state === "trial" ? "Trial Ends" : "Renews On"}
               </p>
               <p className="mt-1 font-semibold">{ends}</p>

@@ -6,9 +6,9 @@ import { HomeKeyRack } from "./HomeKeyRack";
 import { HomeNextUp } from "./HomeNextUp";
 
 const concepts = {
-  a: { label: "A · Key rack", page: <HomeKeyRack /> },
-  b: { label: "B · The day", page: <HomeDay /> },
-  c: { label: "C · Next up", page: <HomeNextUp /> },
+  a: { label: "A, Key rack", page: <HomeKeyRack /> },
+  b: { label: "B, The day", page: <HomeDay /> },
+  c: { label: "C, Next up", page: <HomeNextUp /> },
 } as const;
 type Id = keyof typeof concepts;
 

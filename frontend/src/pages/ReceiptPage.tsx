@@ -65,7 +65,7 @@ export function PublicReceiptPage() {
             <header className="flex items-start justify-between gap-4 border-b border-line pb-5">
               <Logo size={30} />
               <div className="text-right">
-                <p className="text-xs font-semibold tracking-wide text-muted uppercase">Payment receipt</p>
+                <p className="text-xs font-semibold text-muted">Payment receipt</p>
                 <p className="font-mono text-sm font-semibold">{r.receiptNo}</p>
               </div>
             </header>

@@ -90,7 +90,7 @@ export function HomeNextUp() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-semibold">{task.title}</span>
-                    <span className="block truncate text-[13px] text-muted">{task.kind} · {task.detail}</span>
+                    <span className="block truncate text-[13px] text-muted">{task.kind}, {task.detail}</span>
                   </span>
                   <span className="shrink-0 text-[13px] font-semibold text-brand-700">{task.cta}</span>
                 </Link>

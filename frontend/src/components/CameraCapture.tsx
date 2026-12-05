@@ -399,6 +399,7 @@ function Redactor({ image, instruction, onCancel, onDone }: { image: Blob; instr
       </p>
       <div className="flex flex-1 items-center justify-center overflow-hidden px-4">
         <canvas
+          aria-hidden
           ref={canvas}
           className="max-h-full max-w-full touch-none rounded-lg"
           style={{ cursor: "crosshair" }}

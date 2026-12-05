@@ -164,7 +164,7 @@ export function SegmentedTabs<T extends string>({
             onClick={() => { if (!active) haptic(); onChange(o.value); }}
             className={clsx(
               "flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold transition-colors",
-              active ? "bg-paper text-ink shadow-[0_1px_3px_rgb(36_36_36/0.12)]" : "text-ink-soft hover:text-ink",
+              active ? "bg-paper text-ink shadow-[var(--shadow-tab)]" : "text-ink-soft hover:text-ink",
             )}
           >
             <span className="truncate">{o.label}</span>
@@ -227,8 +227,8 @@ export function StayCard({ s, tone, onShare }: { s: StaySummary; tone: StayTone;
   const balance = s.balance ?? 0;
   const dates =
     s.status === "checked_out" && s.checkedOutAt
-      ? `${shortDate(s.checkInAt)} – ${shortDate(s.checkedOutAt)}`
-      : `${shortDate(s.checkInAt)} – ${shortDate(s.expectedCheckOutAt)}`;
+      ? `${shortDate(s.checkInAt)} to ${shortDate(s.checkedOutAt)}`
+      : `${shortDate(s.checkInAt)} to ${shortDate(s.expectedCheckOutAt)}`;
 
   return (
     <article className="surface">

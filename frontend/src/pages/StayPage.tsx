@@ -1,7 +1,7 @@
 import { hotelToday } from "../lib/reservations";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { ArrowLeft, BedDouble, CalendarPlus, Check, CheckCircle2, Eye, FileText, IdCard, LogOut, MessageCircle, Phone, Plus, Trash2, Wallet } from "lucide-react";
+import { ArrowLeft, BedDouble, CalendarPlus, Check, CheckCircle2, Clock, Eye, FileText, IdCard, LogOut, MessageCircle, Phone, Plus, Trash2, Wallet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { WhatsAppSend, messageTitle } from "../components/WhatsAppSend";
@@ -80,7 +80,7 @@ function BillTable({ bill }: { bill: Bill }) {
               <td className="py-2.5 pr-3">
                 {l.description}
                 {l.quantity > 1 && !l.chargeId ? null : l.quantity > 1 && <span className="text-muted"> × {l.quantity}</span>}
-                {l.gstRateBp > 0 && <span className="block text-xs text-muted">GST {l.gstRateBp / 100}% · {rupees(l.taxable)} + {rupees(l.cgst + l.sgst)}</span>}
+                {l.gstRateBp > 0 && <span className="block text-xs text-muted">GST {l.gstRateBp / 100}%, {rupees(l.taxable)} + {rupees(l.cgst + l.sgst)}</span>}
               </td>
               <td className="tabular py-2.5 text-right font-medium">{rupees(l.total)}</td>
             </tr>
@@ -142,7 +142,7 @@ export function StayPage() {
   return (
     <>
       <Link to={inHouse ? "/" : "/guests"} className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
-        <ArrowLeft className="size-4" aria-hidden /> {inHouse ? "Today" : "Guests"}
+        <ArrowLeft className="size-4" aria-hidden /> {inHouse ? "Home" : "Guests"}
       </Link>
 
       {justCheckedIn && (
@@ -173,10 +173,16 @@ export function StayPage() {
               {overdue ? "Overdue" : inHouse ? "In-house" : s.status === "checked_out" ? "Checked out" : "Cancelled"}
             </span>
           </div>
+          {/* Two short lines: who is staying, then when. Dates carry their own commas. */}
           <p className="mt-1 text-sm text-muted">
-            {s.roomType} · {s.adults} {s.adults === 1 ? "adult" : "adults"}
-            {s.children > 0 && ` · ${s.children} ${s.children === 1 ? "child" : "children"}`} · In {formatDateTime(s.checkInAt)} ·{" "}
-            {s.checkedOutAt ? `Out ${formatDateTime(s.checkedOutAt)}` : `Due out ${formatDay(s.expectedCheckOutAt)}`}
+            {s.roomType}, {s.adults} {s.adults === 1 ? "adult" : "adults"}
+            {s.children > 0 && `, ${s.children} ${s.children === 1 ? "child" : "children"}`}
+          </p>
+          <p className="flex flex-wrap gap-x-4 text-sm text-muted">
+            <span>In {formatDateTime(s.checkInAt)}</span>
+            <span className="text-ink-soft">
+              {s.checkedOutAt ? `Out ${formatDateTime(s.checkedOutAt)}` : `Due out ${formatDay(s.expectedCheckOutAt)}`}
+            </span>
           </p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
@@ -203,7 +209,7 @@ export function StayPage() {
                     <Link to={`/guests/${c.id}`} className="text-sm font-medium text-ink underline-offset-2 hover:underline">
                       {c.name}
                     </Link>
-                    <span className="text-sm text-muted"> · {countryName(c.nationality)}</span>
+                    <span className="text-sm text-muted">, {countryName(c.nationality)}</span>
                   </li>
                 ))}
               </ul>
@@ -217,10 +223,10 @@ export function StayPage() {
               <ul className="flex flex-col gap-2 text-sm">
                 {s.messages.map((m, i) => (
                   <li key={i} className="flex items-center gap-2">
-                    {m.status === "sent" ? <Check className="size-4 text-ready" aria-hidden /> : <span className="size-4 text-center text-muted">–</span>}
+                    {m.status === "sent" ? <Check className="size-4 text-ready" aria-hidden /> : <Clock className="size-4 text-muted" aria-hidden />}
                     <span className="flex-1">
                       {messageTitle[m.kind] ?? m.kind} {m.status === "sent" ? "sent" : "not sent"}
-                      <span className="text-muted"> · {m.userName}</span>
+                      <span className="text-muted">, {m.userName}</span>
                     </span>
                     <span className="text-xs text-muted">{formatDateTime(m.createdAt)}</span>
                   </li>
@@ -270,11 +276,11 @@ export function StayPage() {
                 {s.payments.map((p) => (
                   <li key={p.id} className="flex items-center justify-between gap-3 py-2">
                     <span>
-                      {p.amount < 0 ? "Refund" : p.isAdvance ? "Advance" : "Payment"} · {payModeLabel[p.mode]}
+                      {p.amount < 0 ? "Refund" : p.isAdvance ? "Advance" : "Payment"}, {payModeLabel[p.mode]}
                       {p.reference && <span className="font-mono text-xs text-muted"> {p.reference}</span>}
                       <span className="block text-xs text-muted">
                         {formatDateTime(p.createdAt)}
-                        {p.receivedBy && ` · ${p.receivedBy}`}
+                        {p.receivedBy && `, ${p.receivedBy}`}
                       </span>
                     </span>
                     <span className={clsx("tabular font-semibold", p.amount < 0 && "text-accent-700")}>{p.amount < 0 ? `−${rupees(-p.amount)}` : rupees(p.amount)}</span>
@@ -321,7 +327,7 @@ function GuestCard({ stay: s }: { stay: StayDetail }) {
           )}
           <p className="mt-1 text-muted">
             {countryName(g.nationality)}
-            {g.stayCount > 1 && ` · ${g.stayCount} stays`}
+            {g.stayCount > 1 && `, ${g.stayCount} stays`}
           </p>
           {g.address && <p className="mt-1 text-muted">{g.address}</p>}
         </div>
@@ -634,7 +640,7 @@ function EditStaySheet({ stay, onClose }: { stay: StayDetail; onClose: () => voi
         <Field
           label="Checkout date"
           error={errors.expectedCheckOutAt}
-          hint={`${nights} ${nights === 1 ? "night" : "nights"} · due out ${hotelDateTimeLabel(expected)}${stay.checkoutPolicy === "24h" ? " (24-hour checkout)" : ""}`}
+          hint={`${nights} ${nights === 1 ? "night" : "nights"}, due out ${hotelDateTimeLabel(expected)}${stay.checkoutPolicy === "24h" ? " (24-hour checkout)" : ""}`}
         >
           {(id, d) => (
             <Input
@@ -761,7 +767,7 @@ function CheckoutSheet({ stay, onClose }: { stay: StayDetail; onClose: () => voi
       open
       onClose={onClose}
       title={`Check out room ${stay.roomNumber}`}
-      description={`${stay.guestName} · in since ${formatDateTime(stay.checkInAt)}`}
+      description={`${stay.guestName}, in since ${formatDateTime(stay.checkInAt)}`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>

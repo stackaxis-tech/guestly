@@ -1,10 +1,11 @@
 import clsx from "clsx";
-import { BarChart3, ChevronRight, Download, UserCheck, Users } from "lucide-react";
+import { ChevronRight, Download, Users } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button, Card, EmptyState, ErrorNote, Field, Input, PageHeader, Spinner } from "../components/ui";
+import { SegmentedTabs } from "../components/mobile";
 import { roleLabel } from "../lib/auth";
-import { rupees } from "../lib/format";
+import { rupees, rupeesWhole } from "../lib/format";
 import { useCurrentProperty } from "../lib/property";
 import { addDays, hotelToday } from "../lib/reservations";
 import {
@@ -41,13 +42,23 @@ const dayLabel = (iso: string) =>
 const formatClock = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 
+/** One figure in a Figures card: the number first, its label under it. */
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <Card className="px-4 py-3.5">
-      <p className="text-xs font-semibold tracking-wider text-muted uppercase">{label}</p>
-      <p className="tabular font-display mt-1 text-2xl font-bold">{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
-    </Card>
+    <div className="bg-paper px-4 py-3.5">
+      <p className="tabular font-display text-[22px] leading-tight font-bold">{value}</p>
+      <p className="mt-0.5 text-[13px] font-medium text-ink-soft">{label}</p>
+      {hint && <p className="text-xs text-muted">{hint}</p>}
+    </div>
+  );
+}
+
+/** Figures share one card, split by hairlines, instead of a grid of separate stat tiles. */
+function Figures({ children, cols }: { children: React.ReactNode; cols: string }) {
+  return (
+    <section className={clsx("grid gap-px overflow-hidden rounded-[var(--radius-card)] border border-line/70 bg-line/70 shadow-[var(--shadow-card)]", cols)}>
+      {children}
+    </section>
   );
 }
 
@@ -68,11 +79,11 @@ function InvoiceRow({ v, showDue }: { v: ReportInvoice; showDue?: boolean }) {
         <div className="min-w-0 flex-1 text-sm">
           <p className="truncate font-medium">
             {v.guest}
-            {v.billTo && <span className="font-normal text-muted"> · {v.billTo}</span>}
+            {v.billTo && <span className="font-normal text-muted">, {v.billTo}</span>}
           </p>
           <p className="truncate text-xs text-muted">
-            {v.number} · {dayLabel(v.issuedAt)}
-            {v.room && ` · Room ${v.room}`}
+            {v.number}, {dayLabel(v.issuedAt)}
+            {v.room && `, Room ${v.room}`}
           </p>
         </div>
         <div className="text-right text-sm">
@@ -146,43 +157,21 @@ export function ReportsPage() {
     <>
       <PageHeader
         title="Reports"
-        description="Business metrics, financial summaries, and staff attendance records."
+        description="Money, occupancy and attendance for any dates."
       />
 
-      {/* Report Type Tabs */}
-      <div className="mb-5 flex gap-1 border-b border-line" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "financial"}
-          onClick={() => {
-            setTab("financial");
-            setSearchParams({});
+      <div className="mb-5">
+        <SegmentedTabs
+          value={tab}
+          onChange={(t) => {
+            setTab(t);
+            setSearchParams(t === "attendance" ? { tab: "attendance" } : {});
           }}
-          className={clsx(
-            "-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors",
-            tab === "financial" ? "border-brand-700 text-brand-800" : "border-transparent text-muted hover:text-ink",
-          )}
-        >
-          <BarChart3 className="size-4" />
-          Financial & Occupancy
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "attendance"}
-          onClick={() => {
-            setTab("attendance");
-            setSearchParams({ tab: "attendance" });
-          }}
-          className={clsx(
-            "-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors",
-            tab === "attendance" ? "border-brand-700 text-brand-800" : "border-transparent text-muted hover:text-ink",
-          )}
-        >
-          <UserCheck className="size-4" />
-          Staff Attendance
-        </button>
+          options={[
+            { value: "financial", label: "Money & occupancy" },
+            { value: "attendance", label: "Attendance" },
+          ]}
+        />
       </div>
 
       {/* Date Presets */}
@@ -225,15 +214,15 @@ export function ReportsPage() {
           ) : (
             <div className="flex flex-col gap-8">
               <p className="-mt-2 text-sm text-muted">
-                {dayLabel(`${r.from}T00:00:00+05:30`)} to {dayLabel(`${r.to}T00:00:00+05:30`)} · {r.days} {r.days === 1 ? "day" : "days"}
+                {dayLabel(`${r.from}T00:00:00+05:30`)} to {dayLabel(`${r.to}T00:00:00+05:30`)}, {r.days} {r.days === 1 ? "day" : "days"}
               </p>
 
-              <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <Tile label="Invoiced" value={rupees(r.invoiced)} hint={`${r.invoiceCount} invoice${r.invoiceCount === 1 ? "" : "s"}`} />
-                <Tile label="Collected" value={rupees(r.collected)} hint="Payments received, after refunds" />
+              <Figures cols="grid-cols-2 lg:grid-cols-4">
+                <Tile label="Invoiced" value={rupeesWhole(r.invoiced)} hint={`${r.invoiceCount} invoice${r.invoiceCount === 1 ? "" : "s"}`} />
+                <Tile label="Collected" value={rupeesWhole(r.collected)} hint="After refunds" />
                 <Tile label="Occupancy" value={`${r.occupancyPct}%`} hint={`${r.roomNights} room-nights of ${r.rooms * r.days}`} />
-                <Tile label="Average rate" value={rupees(r.avgRate)} hint="Per night, before GST" />
-              </section>
+                <Tile label="Average rate" value={rupeesWhole(r.avgRate)} hint="Per night, before GST" />
+              </Figures>
 
               <section>
                 <SectionTitle title="Payments by method" />
@@ -269,7 +258,7 @@ export function ReportsPage() {
                     <p className="px-4 py-4 text-sm text-muted">No tax recorded in these dates.</p>
                   ) : (
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-line bg-sand/40 text-xs font-semibold text-muted uppercase">
+                      <thead className="border-b border-line bg-sand/40 text-xs font-semibold text-muted">
                         <tr>
                           <th className="px-4 py-2.5">Month</th>
                           <th className="px-4 py-2.5">Rate</th>
@@ -349,15 +338,15 @@ export function ReportsPage() {
           ) : (
             <div className="flex flex-col gap-6">
               <p className="-mt-2 text-sm text-muted">
-                {dayLabel(`${from}T00:00:00+05:30`)} to {dayLabel(`${to}T00:00:00+05:30`)} · {att.records.length} records found
+                {dayLabel(`${from}T00:00:00+05:30`)} to {dayLabel(`${to}T00:00:00+05:30`)}, {att.records.length} records found
               </p>
 
               {/* Attendance Summary */}
-              <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Tile label="Total Staff Members" value={String(att.summary.totalStaff)} hint="Registered on this property" />
-                <Tile label="Present Today" value={String(att.summary.presentToday)} hint={`For ${hotelToday()}`} />
-                <Tile label="Attendance Logged" value={String(att.summary.totalRecords)} hint="Records in selected period" />
-              </section>
+              <Figures cols="grid-cols-3">
+                <Tile label="Staff" value={String(att.summary.totalStaff)} />
+                <Tile label="Present today" value={String(att.summary.presentToday)} />
+                <Tile label="Records" value={String(att.summary.totalRecords)} hint="In these dates" />
+              </Figures>
 
               {/* Records Table */}
               <section>
@@ -383,13 +372,13 @@ export function ReportsPage() {
                     </div>
                   ) : (
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-line bg-sand/40 text-xs font-semibold text-muted uppercase">
+                      <thead className="border-b border-line bg-sand/40 text-xs font-semibold text-muted">
                         <tr>
                           <th className="px-4 py-3">Date</th>
-                          <th className="px-4 py-3">Staff Member</th>
+                          <th className="px-4 py-3">Staff member</th>
                           <th className="px-4 py-3">Role</th>
-                          <th className="px-4 py-3">Clock In</th>
-                          <th className="px-4 py-3">Clock Out</th>
+                          <th className="px-4 py-3">Clock in</th>
+                          <th className="px-4 py-3">Clock out</th>
                           <th className="px-4 py-3 text-right">Status</th>
                         </tr>
                       </thead>
@@ -406,8 +395,8 @@ export function ReportsPage() {
                                 {roleLabel[a.staffRole as keyof typeof roleLabel] ?? a.staffRole}
                               </span>
                             </td>
-                            <td className="px-4 py-3 tabular text-ink-soft font-mono text-xs">{formatClock(a.clockInAt)}</td>
-                            <td className="px-4 py-3 tabular text-ink-soft font-mono text-xs">
+                            <td className="px-4 py-3 tabular text-ink-soft">{formatClock(a.clockInAt)}</td>
+                            <td className="px-4 py-3 tabular text-ink-soft">
                               {a.clockOutAt ? formatClock(a.clockOutAt) : <span className="text-ready font-medium">On duty</span>}
                             </td>
                             <td className="px-4 py-3 text-right">

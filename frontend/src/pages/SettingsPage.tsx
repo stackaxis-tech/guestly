@@ -188,7 +188,7 @@ function PropertyForm({ readOnly }: { readOnly: boolean }) {
           {text("googleReviewUrl", "Google review link", {
             optional: true,
             placeholder: "https://g.page/r/…/review",
-            hint: "Happy guests (4–5★) are invited to post here.",
+            hint: "Happy guests (4 or 5 stars) are invited to post here.",
           })}
           {text("checkInTime", "Standard check-in", { type: "time" })}
           {text("checkOutTime", "Standard checkout", { type: "time" })}
@@ -228,7 +228,7 @@ function RoomTypes({ readOnly }: { readOnly: boolean }) {
       ) : types.error ? (
         <div className="p-5"><ErrorNote message={types.error.message} onRetry={() => types.refetch()} /></div>
       ) : types.data!.length === 0 ? (
-        <p className="px-5 py-8 text-center text-sm text-muted">No room types yet. Add one, like “Deluxe · Queen bed”.</p>
+        <p className="px-5 py-8 text-center text-sm text-muted">No room types yet. Add one, like “Deluxe, Queen bed”.</p>
       ) : (
         <ul className="divide-y divide-line">
           {types.data!.map((t) => (
@@ -236,7 +236,7 @@ function RoomTypes({ readOnly }: { readOnly: boolean }) {
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{t.name}</p>
                 <p className="text-sm text-muted">
-                  {[t.bedType, `up to ${t.maxGuests} guests`, `${t.roomCount} ${t.roomCount === 1 ? "room" : "rooms"}`].filter(Boolean).join(" · ")}
+                  {[t.bedType, `up to ${t.maxGuests} guests`, `${t.roomCount} ${t.roomCount === 1 ? "room" : "rooms"}`].filter(Boolean).join(", ")}
                 </p>
               </div>
               <p className="tabular font-semibold">
@@ -361,7 +361,7 @@ function PlanCard() {
     trial: ["Free trial", "bg-brand-50 text-brand-700"],
     active: ["Active", "bg-ready-bg text-ready"],
     grace: ["Renewal due", "bg-accent-50 text-accent-700"],
-    expired: ["Expired · read-only", "bg-danger-bg text-danger"],
+    expired: ["Expired, read-only", "bg-danger-bg text-danger"],
   };
   const [text, cls] = label[b.state];
   return (
@@ -371,7 +371,7 @@ function PlanCard() {
         <div>
           <p className="text-xs text-muted">Plan</p>
           <p className="font-semibold">
-            {plan} · <span className="tabular">{rupees(s.amount)}</span>
+            {plan}, <span className="tabular">{rupees(s.amount)}</span>
           </p>
         </div>
         <div>
@@ -641,7 +641,7 @@ function MessagesCard({ readOnly }: { readOnly: boolean }) {
                 <span className="block font-semibold">{t.title}</span>
                 <span className="block text-sm text-muted">
                   {t.when}
-                  {t.custom && " · customised"}
+                  {t.custom && ", customised"}
                 </span>
               </span>
               {!t.available ? (
@@ -734,7 +734,7 @@ function TemplateSheet({ tpl, vars, propertyId, onClose, onSaved }: { tpl: Tpl; 
         </div>
         <div>
           <p className="mb-1.5 text-xs font-semibold text-muted">Preview with sample details</p>
-          <div className="rounded-xl bg-[#e7f6e4] p-3">
+          <div className="rounded-xl bg-chat p-3">
             <p className="max-w-[85%] rounded-lg rounded-tl-none bg-white px-3 py-2 text-sm whitespace-pre-wrap shadow-sm">{renderSample(body, vars)}</p>
           </div>
         </div>

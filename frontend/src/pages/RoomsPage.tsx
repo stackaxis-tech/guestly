@@ -39,7 +39,7 @@ export function RoomsPage() {
       <PageHeader
         title="Rooms"
         description="Live status of every room."
-        actions={manager && <Button icon={<Plus className="size-4" />} onClick={() => setEditing("new")}>Add room</Button>}
+        actions={manager && <Button variant="secondary" icon={<Plus className="size-4" />} onClick={() => setEditing("new")}>Add room</Button>}
       />
 
       {rooms.isLoading ? (
@@ -125,7 +125,7 @@ function Summary({ summary, filter, onFilter }: { summary: Record<string, number
           </div>
         </div>
         <p className="tabular text-sm text-muted">
-          {summary.occupied} of {summary.total} rooms · {summary.floors} floors
+          {summary.occupied} of {summary.total} rooms, {summary.floors} floors
         </p>
       </Card>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter by status">
@@ -181,7 +181,7 @@ function RoomTile({ room, onClick }: { room: Room; onClick: () => void }) {
           <p className="mt-2 truncate text-[13px] font-medium text-ink-soft">{room.typeName}</p>
           <p className="flex min-w-0 text-xs text-muted">
             <span className="truncate">{room.bedType}</span>
-            <span className="shrink-0 whitespace-pre"> · </span>
+            <span className="shrink-0 whitespace-pre">, </span>
             <span className="tabular shrink-0">{rupees(room.baseRate)}</span>
           </p>
         </>
@@ -221,7 +221,7 @@ function RoomSheet({
       open
       onClose={onClose}
       title={`Room ${room.number}`}
-      description={`${room.typeName} · ${room.bedType} · Floor ${room.floor}`}
+      description={`${room.typeName}, ${room.bedType}, Floor ${room.floor}`}
       footer={manager && <Button variant="secondary" onClick={() => onEdit(room)}>Edit room</Button>}
     >
       <div className={clsx("flex items-center gap-3 rounded-lg px-4 py-3", m.bg)}>

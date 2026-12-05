@@ -183,8 +183,8 @@ export function ReservationsPage() {
                 </span>
                 {[
                   ["1 booking", "bg-brand-50 border-brand-100"],
-                  ["2–3", "bg-brand-100 border-brand-200"],
-                  ["4–5", "bg-brand-200 border-brand-300"],
+                  ["2 to 3", "bg-brand-100 border-brand-200"],
+                  ["4 to 5", "bg-brand-200 border-brand-300"],
                   ["6+", "bg-brand-300 border-brand-400"],
                 ].map(([label, cls]) => (
                   <span key={label} className="flex items-center gap-1.5">
@@ -265,7 +265,7 @@ export function BookingRow({ r, onOpen, day }: { r: Reservation; onOpen: () => v
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{r.guestName}</span>
         <span className="block truncate text-xs text-muted">
-          {dayLabel(r.checkIn)} – {dayLabel(r.checkOut)}
+          {dayLabel(r.checkIn)} to {dayLabel(r.checkOut)}
         </span>
       </span>
       {r.status === "checked_in" ? (
@@ -439,7 +439,7 @@ function BookingForm({
               >
                 {available.map((r) => (
                   <option key={r.id} value={r.id}>
-                    Room {r.number} · {r.typeName} · {rupees(r.baseRate)}
+                    Room {r.number}, {r.typeName}, {rupees(r.baseRate)}
                   </option>
                 ))}
               </Select>
@@ -575,7 +575,7 @@ export function BookingSheet({ id, onClose, onEdit }: { id: string; onClose: () 
       open
       onClose={onClose}
       title={r ? r.guestName : "Booking"}
-      description={r ? `Room ${r.roomNumber} · ${r.roomType}` : undefined}
+      description={r ? `Room ${r.roomNumber}, ${r.roomType}` : undefined}
       footer={
         r && booked ? (
           <Link to={`/check-in?reservation=${r.id}`}>
@@ -598,11 +598,11 @@ export function BookingSheet({ id, onClose, onEdit }: { id: string; onClose: () 
             {(
               [
                 ["Arrival", dayLabel(r.checkIn)],
-                ["Checkout", `${dayLabel(r.checkOut)} · ${nightsBetween(r.checkIn, r.checkOut)} ${nightsBetween(r.checkIn, r.checkOut) === 1 ? "night" : "nights"}`],
+                ["Checkout", `${dayLabel(r.checkOut)}, ${nightsBetween(r.checkIn, r.checkOut)} ${nightsBetween(r.checkIn, r.checkOut) === 1 ? "night" : "nights"}`],
                 ["Guests", `${r.adults} ${r.adults === 1 ? "adult" : "adults"}${r.children ? `, ${r.children} ${r.children === 1 ? "child" : "children"}` : ""}`],
                 ["Phone", formatPhone(r.guestPhone)],
                 ["Rate", `${rupees(r.nightlyRate)} / night`],
-                ["Advance", r.advanceAmount ? `${rupees(r.advanceAmount)}${r.advanceMode ? ` · ${payModeLabel[r.advanceMode]}` : ""}${r.advanceReference ? ` · ${r.advanceReference}` : ""}` : "None"],
+                ["Advance", r.advanceAmount ? `${rupees(r.advanceAmount)}${r.advanceMode ? `, ${payModeLabel[r.advanceMode]}` : ""}${r.advanceReference ? `, ${r.advanceReference}` : ""}` : "None"],
                 ...(r.notes ? ([["Notes", r.notes]] as [string, string][]) : []),
               ] as [string, string][]
             ).map(([k, v]) => (
@@ -615,7 +615,7 @@ export function BookingSheet({ id, onClose, onEdit }: { id: string; onClose: () 
           {booked ? (
             <>
               <Button variant="secondary" className="justify-start" icon={r.confirmationSent ? <Check className="size-4" /> : <MessageCircle className="size-4" />} onClick={() => setPanel("whatsapp")}>
-                {r.confirmationSent ? "Confirmation sent · send again" : "Send WhatsApp confirmation"}
+                {r.confirmationSent ? "Confirmation sent, send again" : "Send WhatsApp confirmation"}
               </Button>
               {onEdit && (
                 <Button variant="secondary" className="justify-start" icon={<Pencil className="size-4" />} onClick={() => onEdit(r)}>

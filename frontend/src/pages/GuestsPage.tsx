@@ -52,17 +52,16 @@ export function StayRow({
           {s.guestName}
         </span>
         <span className="block truncate text-xs text-muted">
-          {s.adults + s.children} {s.adults + s.children === 1 ? "guest" : "guests"} ·{" "}
+          {s.adults + s.children} {s.adults + s.children === 1 ? "guest" : "guests"},{" "}
           {isCancelled
             ? "cancelled check-in"
             : s.status === "in_house"
               ? `out ${formatDay(s.expectedCheckOutAt)}`
-              : `stayed ${formatDay(s.checkInAt)} – ${formatDay(s.checkedOutAt!)}`}
+              : `stayed ${formatDay(s.checkInAt)} to ${formatDay(s.checkedOutAt!)}`}
         </span>
       </span>
       {isCurrentSession && (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-ready-bg px-2.5 py-0.5 text-xs font-semibold text-ready">
-          <span className="size-1.5 rounded-full bg-ready animate-pulse" />
           Current session
         </span>
       )}
@@ -186,8 +185,8 @@ export function GuestsPage() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{g.name}</span>
                     <span className="block truncate text-xs text-muted">
-                      {g.phone ? formatPhone(g.phone) : "No phone"} · {countryName(g.nationality)} · {g.stayCount} {g.stayCount === 1 ? "stay" : "stays"}
-                      {g.lastStayAt && ` · last ${formatDay(g.lastStayAt)}`}
+                      {g.phone ? formatPhone(g.phone) : "No phone"}, {countryName(g.nationality)}, {g.stayCount} {g.stayCount === 1 ? "stay" : "stays"}
+                      {g.lastStayAt && `, last ${formatDay(g.lastStayAt)}`}
                     </span>
                   </span>
                   <ChevronRight className="size-4 text-muted" aria-hidden />

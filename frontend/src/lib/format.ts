@@ -6,6 +6,11 @@ export function rupees(paise: number): string {
   return paise % 100 === 0 ? inr.format(paise / 100) : inrPaise.format(paise / 100);
 }
 
+/** Rounded to the rupee, for summary figures where paise are noise ("₹31,333"). Tables keep `rupees`. */
+export function rupeesWhole(paise: number): string {
+  return inr.format(Math.round(paise / 100));
+}
+
 /** Parses a rupee string typed by staff ("3,500" or "3500.50") into paise. */
 export function toPaise(input: string): number | null {
   const cleaned = input.replace(/[₹,\s]/g, "");

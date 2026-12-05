@@ -44,13 +44,13 @@ export function InvoiceDocument({ invoice, copy }: { invoice: Invoice; copy?: st
             {s.addressLines.map((l) => (
               <p key={l} className="text-ink-soft">{l}</p>
             ))}
-            {(s.phone || s.email) && <p className="text-ink-soft">{[s.phone, s.email].filter(Boolean).join(" · ")}</p>}
+            {(s.phone || s.email) && <p className="text-ink-soft">{[s.phone, s.email].filter(Boolean).join(", ")}</p>}
             {s.gstin && <p className="mt-1 font-medium">GSTIN: <span className="font-mono">{s.gstin}</span></p>}
           </div>
         </div>
         <div className="sm:text-right">
-          <p className="font-display text-xl font-bold tracking-wide">{doc.title}</p>
-          {label && <p className="mt-0.5 text-xs font-semibold tracking-widest text-muted">{label}</p>}
+          <p className="font-display text-xl font-bold">{doc.title}</p>
+          {label && <p className="mt-0.5 text-xs font-semibold text-muted">{label}</p>}
           <dl className="mt-3 space-y-1">
             <Meta label="Invoice no.">{invoice.number}</Meta>
             <Meta label="Date">{dayFmt(invoice.issuedAt)}</Meta>
@@ -61,7 +61,7 @@ export function InvoiceDocument({ invoice, copy }: { invoice: Invoice; copy?: st
       {/* Who it is for, and the stay */}
       <section className="grid gap-5 border-b border-line py-5 sm:grid-cols-2">
         <div className="text-sm">
-          <h2 className="mb-1.5 text-xs font-semibold tracking-wider text-muted uppercase">Bill to</h2>
+          <h2 className="mb-1.5 text-xs font-semibold text-muted">Bill to</h2>
           <p className="font-semibold">{doc.billTo.name}</p>
           {doc.billTo.address && <p className="text-ink-soft">{doc.billTo.address}</p>}
           {doc.billTo.phone && <p className="text-ink-soft">{doc.billTo.phone}</p>}
@@ -70,7 +70,7 @@ export function InvoiceDocument({ invoice, copy }: { invoice: Invoice; copy?: st
         </div>
         <dl className="space-y-1">
           <Meta label="Guest">{doc.guestName}</Meta>
-          <Meta label="Room">{doc.stay.roomNumber} · {doc.stay.roomType}</Meta>
+          <Meta label="Room">{doc.stay.roomNumber}, {doc.stay.roomType}</Meta>
           <Meta label="Check-in">{timeFmt(doc.stay.checkInAt)}</Meta>
           <Meta label="Check-out">{timeFmt(doc.stay.checkOutAt)}</Meta>
           <Meta label="Nights">{doc.stay.nights}</Meta>
@@ -84,7 +84,7 @@ export function InvoiceDocument({ invoice, copy }: { invoice: Invoice; copy?: st
       <section className="overflow-x-auto py-5">
         <table className="w-full min-w-[34rem] text-sm">
           <thead>
-            <tr className="border-b border-line-strong text-left text-xs font-semibold tracking-wider text-muted uppercase">
+            <tr className="border-b border-line-strong text-left text-xs font-semibold text-muted">
               <th className="py-2 pr-3 font-semibold">Date</th>
               <th className="py-2 pr-3 font-semibold">Description</th>
               <th className="py-2 pr-3 font-semibold">SAC</th>
@@ -115,7 +115,7 @@ export function InvoiceDocument({ invoice, copy }: { invoice: Invoice; copy?: st
         <div>
           {taxed && doc.taxSummary.length > 0 && (
             <table className="w-full text-sm">
-              <caption className="mb-1.5 text-left text-xs font-semibold tracking-wider text-muted uppercase">Tax summary</caption>
+              <caption className="mb-1.5 text-left text-xs font-semibold text-muted">Tax summary</caption>
               <thead>
                 <tr className="border-b border-line-strong text-right text-xs text-muted">
                   <th className="py-1.5 pr-2 text-left font-semibold">Rate</th>
@@ -151,7 +151,7 @@ export function InvoiceDocument({ invoice, copy }: { invoice: Invoice; copy?: st
 
       {/* Settlement: read live, so a payment recorded later shows here */}
       <section className="border-t border-line py-5 text-sm">
-        <h2 className="mb-1.5 text-xs font-semibold tracking-wider text-muted uppercase">Settlement</h2>
+        <h2 className="mb-1.5 text-xs font-semibold text-muted">Settlement</h2>
         {invoice.payments.length === 0 ? (
           <p className="text-muted">No payment received yet.</p>
         ) : (
@@ -159,8 +159,8 @@ export function InvoiceDocument({ invoice, copy }: { invoice: Invoice; copy?: st
             {invoice.payments.map((p, i) => (
               <li key={i} className="flex justify-between py-1.5">
                 <span>
-                  {p.amount < 0 ? "Refund" : "Received"} · {payModeLabel[p.mode]}
-                  <span className="text-muted"> · {dayFmt(p.at)}</span>
+                  {p.amount < 0 ? "Refund" : "Received"}, {payModeLabel[p.mode]}
+                  <span className="text-muted">, {dayFmt(p.at)}</span>
                 </span>
                 <span className="tabular">{p.amount < 0 ? `−${rupees(-p.amount)}` : rupees(p.amount)}</span>
               </li>

@@ -690,7 +690,7 @@ export function CheckInPage() {
     return (
       <>
         <Link to="/" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
-          <ArrowLeft className="size-4" aria-hidden /> Today
+          <ArrowLeft className="size-4" aria-hidden /> Home
         </Link>
         <PageHeader title="New check-in" />
         <BlockedNotice {...block} />
@@ -701,7 +701,7 @@ export function CheckInPage() {
   return (
     <>
       <Link to="/" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
-        <ArrowLeft className="size-4" aria-hidden /> Today
+        <ArrowLeft className="size-4" aria-hidden /> Home
       </Link>
       <PageHeader title="New check-in" description="Start with the guest's mobile number. Returning guests fill in automatically." />
 
@@ -732,7 +732,7 @@ export function CheckInPage() {
             <Section
               icon={UserRound}
               title="Guest information"
-              description="Start with the mobile number. A returning guest's details fill in automatically."
+              description="As written on their ID."
               aside={
                 <span className="hidden items-center gap-1 text-xs font-medium text-muted sm:flex">
                   <ShieldCheck className="size-3.5" aria-hidden /> Private &amp; secure
@@ -929,8 +929,8 @@ export function CheckInPage() {
                       <Select id={id} aria-describedby={d} value={roomId} onChange={(e) => setRoomId(e.target.value)} invalid={!!errors.roomId}>
                         {ready.map((r) => (
                           <option key={r.id} value={r.id} disabled={!later && !isFree(r.id) && r.id !== roomId}>
-                            Room {r.number} · {r.typeName} · {r.bedType} · {rupees(r.baseRate)}
-                            {!later && !isFree(r.id) ? " · booked during these dates" : ""}
+                            Room {r.number}, {r.typeName}, {r.bedType}, {rupees(r.baseRate)}
+                            {!later && !isFree(r.id) ? ", booked during these dates" : ""}
                           </option>
                         ))}
                       </Select>
@@ -962,7 +962,7 @@ export function CheckInPage() {
                   <Field
                     label="Checkout date"
                     error={errors.expectedCheckOutAt}
-                    hint={`${stayNights} ${stayNights === 1 ? "night" : "nights"} · leave by ${clock12(property.checkOutTime)}`}
+                    hint={`${stayNights} ${stayNights === 1 ? "night" : "nights"}, leave by ${clock12(property.checkOutTime)}`}
                   >
                     {(id, d) => (
                       <Input
@@ -1001,7 +1001,7 @@ export function CheckInPage() {
                       The guest arrives on <strong>{dayLabel(arrival)}</strong>, so they can't be checked in today. Save the stay as a booking; it holds the room, and you check them in from Reservations when they arrive.
                     </p>
                     <Button type="button" size="sm" className="mt-3" icon={<CalendarPlus className="size-4" />} onClick={bookForLater}>
-                      Book {dayLabel(arrival)} – {dayLabel(checkout)} ({stayNights} {stayNights === 1 ? "night" : "nights"})
+                      Book {dayLabel(arrival)} to {dayLabel(checkout)} ({stayNights} {stayNights === 1 ? "night" : "nights"})
                     </Button>
                   </div>
                 )}
@@ -1037,7 +1037,7 @@ export function CheckInPage() {
                   <Field label="Purpose of visit" optional>
                     {(id, d) => (
                       <Select id={id} aria-describedby={d} value={purpose} onChange={(e) => setPurpose(e.target.value)}>
-                        <option value="">—</option>
+                        <option value="">Not set</option>
                         <option>Tourism</option>
                         <option>Business</option>
                         <option>Family / personal</option>
@@ -1105,15 +1105,15 @@ export function CheckInPage() {
         {/* Desktop: sticky summary with the primary action */}
         <aside className="sticky top-24 hidden lg:block">
           <Card className="p-5">
-            <p className="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">Stay summary</p>
+            <p className="text-xs font-semibold text-muted">Stay summary</p>
             <dl className="mt-4 flex flex-col gap-2.5 text-sm">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Guest</dt>
-                <dd className="truncate font-medium">{person.name.trim() || "—"}</dd>
+                <dd className="truncate font-medium">{person.name.trim() || "Not entered yet"}</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Room</dt>
-                <dd className="font-medium">{room ? `${room.number} · ${room.typeName}` : "—"}</dd>
+                <dd className="font-medium">{room ? `${room.number}, ${room.typeName}` : "Choose a room"}</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Stay</dt>
@@ -1138,7 +1138,7 @@ export function CheckInPage() {
           </Card>
         </aside>
 
-            <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgb(36_36_36/0.18)] backdrop-blur lg:hidden">
+            <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-bar)] backdrop-blur lg:hidden">
               <div className="mx-auto flex max-w-6xl items-center justify-end gap-3">
               {progress ? (
                 <span className="mr-auto min-w-0 truncate text-sm text-muted">{progress}</span>
@@ -1147,12 +1147,12 @@ export function CheckInPage() {
                   <span className="mr-auto min-w-0">
                     <span className="tabular block font-display text-lg leading-tight font-bold">{rupees(roomTotal)}</span>
                     <span className="block truncate text-xs text-muted">
-                      Room {room.number} · {nightsLabel} · out {hotelDateTimeLabel(expectedOut)}
+                      Room {room.number}, {nightsLabel}, out {hotelDateTimeLabel(expectedOut)}
                     </span>
                   </span>
                 )
               )}
-              {/* On phones the "Today" link at the top is the way back. */}
+              {/* On phones the "Home" link at the top is the way back. */}
               <Link to="/" className="hidden sm:block">
                 <Button type="button" variant="secondary">Cancel</Button>
               </Link>

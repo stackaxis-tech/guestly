@@ -103,7 +103,7 @@ export function LogoPicker({
         </button>
         <div className="min-w-0 text-sm">
           <p className="font-medium text-ink">{shown ? `${name || "Hotel"} logo` : "Hotel logo"}</p>
-          <p className="text-muted">PNG, JPG or WebP · under 1 MB · square works best</p>
+          <p className="text-muted">PNG, JPG or WebP, under 1 MB, square works best</p>
           <div className="mt-1.5 flex gap-3">
             <label htmlFor={id} className="cursor-pointer font-semibold text-brand-700 hover:underline">
               {shown ? "Replace" : "Choose image"}

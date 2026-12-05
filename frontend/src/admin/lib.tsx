@@ -179,7 +179,7 @@ export const billingStateMeta: Record<string, { label: string; className: string
   trial: { label: "Trial", className: "bg-brand-50 text-brand-700" },
   active: { label: "Active", className: "bg-ready-bg text-ready" },
   grace: { label: "In grace period", className: "bg-accent-50 text-accent-700" },
-  expired: { label: "Expired · read-only", className: "bg-danger-bg text-danger" },
+  expired: { label: "Expired, read-only", className: "bg-danger-bg text-danger" },
 };
 
 export const modeLabel: Record<Payment["mode"], string> = { upi: "UPI", bank: "Bank transfer", cash: "Cash", other: "Other" };

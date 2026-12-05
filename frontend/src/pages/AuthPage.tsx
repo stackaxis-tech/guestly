@@ -54,7 +54,7 @@ export function BrandPanel() {
 
         {isRegister ? (
           <div className="mt-8 rounded-xl border border-white/15 bg-white/5 p-5 backdrop-blur-sm">
-            <span className="text-xs font-bold tracking-wider text-accent-400 uppercase">Already registered</span>
+            <span className="text-xs font-bold text-accent-400">Already registered</span>
             <p className="mt-1 text-sm text-white/80">Sign in to access your front desk or staff workspace.</p>
             <Link
               to="/login"
@@ -65,7 +65,7 @@ export function BrandPanel() {
           </div>
         ) : (
           <div className="mt-8 rounded-xl border border-white/15 bg-white/5 p-5 backdrop-blur-sm">
-            <span className="text-xs font-bold tracking-wider text-accent-400 uppercase">New hotel</span>
+            <span className="text-xs font-bold text-accent-400">New hotel</span>
             <p className="mt-1 text-sm text-white/80">Set up your property and start welcoming guests in minutes.</p>
             <Link
               to="/register"
@@ -175,7 +175,7 @@ function LoginForm() {
 
       {/* Mobile-only registration card */}
       <div className="mt-8 rounded-xl border border-line bg-paper p-4 lg:hidden">
-        <span className="text-xs font-bold tracking-wider text-accent-700 uppercase">New hotel</span>
+        <span className="text-xs font-bold text-accent-700">New hotel</span>
         <p className="mt-1 text-sm text-muted">Set up your property and start welcoming guests in minutes.</p>
         <Link
           to="/register"

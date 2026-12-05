@@ -84,7 +84,7 @@ function VoidPaymentSheet({ payment: p, onClose }: { payment: Payment; onClose: 
       open
       onClose={onClose}
       title={`Void receipt ${p.receiptNo}?`}
-      description={`${p.propertyName} · ${rupees(p.amount)} paid on ${formatDate(p.paidOn)}`}
+      description={`${p.propertyName}, ${rupees(p.amount)} paid on ${formatDate(p.paidOn)}`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>

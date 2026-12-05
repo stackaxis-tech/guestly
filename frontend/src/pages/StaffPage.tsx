@@ -361,7 +361,7 @@ export function StaffSheet({
                       form.setValue("role", opt.role, { shouldValidate: true, shouldDirty: true });
                     }}
                     className={clsx(
-                      "flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all",
+                      "flex items-start gap-3 rounded-xl border p-3.5 text-left transition-colors",
                       isSelected
                         ? "border-brand-700 bg-brand-50/70 ring-2 ring-brand-700/20 shadow-xs"
                         : "border-line bg-paper hover:border-line-strong hover:bg-sand/40",

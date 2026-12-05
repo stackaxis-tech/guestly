@@ -114,10 +114,10 @@ export type StayDetail = StaySummary & {
 
 export type FoodPlan = "EP" | "CP" | "MAP" | "AP";
 export const foodPlanLabel: Record<FoodPlan, string> = {
-  EP: "EP · Room only",
-  CP: "CP · With breakfast",
-  MAP: "MAP · Breakfast + one meal",
-  AP: "AP · All meals",
+  EP: "EP (room only)",
+  CP: "CP (with breakfast)",
+  MAP: "MAP (breakfast and one meal)",
+  AP: "AP (all meals)",
 };
 
 /** Who the invoice is addressed to when it isn't the guest (a company, usually). Empty name = the guest. */

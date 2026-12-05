@@ -113,7 +113,7 @@ function RoomSheet({ r, arriving, onClose, desk }: { r: Room; arriving?: { id: s
   const setStatus = useSetRoomStatus(property.id);
   const label = { ready: "Ready", occupied: "Occupied", cleaning: "Needs cleaning", maintenance: "Out of order" }[r.status];
   return (
-    <Sheet open onClose={onClose} title={`Room ${r.number}`} description={`${r.typeName}, ${r.bedType} · ${label}`}>
+    <Sheet open onClose={onClose} title={`Room ${r.number}`} description={`${r.typeName}, ${r.bedType}, ${label}`}>
       <div className="flex flex-col gap-3">
         {r.status === "occupied" && r.guestName && (
           <div className="rounded-xl bg-sand px-4 py-3">

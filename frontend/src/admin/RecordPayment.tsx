@@ -60,7 +60,7 @@ export function RecordPaymentSheet({ property, onClose }: { property: Property; 
       open
       onClose={onClose}
       title="Record payment"
-      description={`${property.name} · ${planLabel(s.plan, s.periodMonths)} ${rupees(s.amount)}`}
+      description={`${property.name}, ${planLabel(s.plan, s.periodMonths)} ${rupees(s.amount)}`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
@@ -200,7 +200,7 @@ export function RecordPaymentPicker({ onClose }: { onClose: () => void }) {
                 {withPlan.length !== 1 && <option value="">{client.isLoading ? "Loading properties…" : "Choose a property"}</option>}
                 {withPlan.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} · {planLabel(p.subscription!.plan, p.subscription!.periodMonths)} {rupees(p.subscription!.amount)}
+                    {p.name}, {planLabel(p.subscription!.plan, p.subscription!.periodMonths)} {rupees(p.subscription!.amount)}
                   </option>
                 ))}
               </Select>

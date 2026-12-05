@@ -65,7 +65,7 @@ export function Field({ label, error, hint, optional, children, className }: Fie
     <div className={clsx("flex min-w-0 flex-col gap-1.5", className)}>
       <label htmlFor={id} className="text-[13px] font-semibold text-ink">
         {label}
-        {optional && <span className="ml-1.5 text-[10px] font-semibold tracking-wider text-muted uppercase">Optional</span>}
+        {optional && <span className="ml-1.5 text-xs font-semibold text-muted">Optional</span>}
       </label>
       {children(id, error || hint ? msgId : undefined)}
       {error ? (
@@ -191,7 +191,7 @@ export function PageHeader({
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         {eyebrow && (
-          <p className="mb-2 flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">
+          <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-muted">
             <span className="size-1.5 rounded-full bg-muted/70" aria-hidden />
             {eyebrow}
           </p>

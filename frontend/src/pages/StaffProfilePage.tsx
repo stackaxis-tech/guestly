@@ -59,8 +59,8 @@ export function StaffProfilePage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
-        title="Staff Profile & Attendance"
-        description="Your staff account details, duty status, and verified attendance report."
+        title="My profile"
+        description="Your details and attendance."
         actions={
           canManage(user?.role) && (
             <Link to="/staff">
@@ -81,7 +81,7 @@ export function StaffProfilePage() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-display text-xl font-bold text-ink">{staff.name}</h2>
-                <span className="inline-flex items-center rounded-md bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 border border-brand-200">
+                <span className="inline-flex items-center rounded-full bg-sand px-2.5 py-0.5 text-xs font-semibold text-ink-soft">
                   {roleLabel[staff.role as keyof typeof roleLabel] ?? staff.role}
                 </span>
               </div>
@@ -100,7 +100,7 @@ export function StaffProfilePage() {
                 )}
                 <div className="flex items-center gap-2">
                   <Shield className="size-4 text-muted shrink-0" />
-                  <span>Active staff member · {staff.daysPresent} days recorded present</span>
+                  <span>Present {staff.daysPresent} {staff.daysPresent === 1 ? "day" : "days"} in the last 30</span>
                 </div>
               </div>
             </div>
@@ -108,18 +108,17 @@ export function StaffProfilePage() {
         </Card>
 
         {/* Today's Duty Status Card */}
-        <Card className="flex flex-col justify-between p-5 border-brand-200 bg-sand/30">
+        <Card className="flex flex-col justify-between p-5">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-muted uppercase tracking-wider">Today's Duty</span>
-              <span className="text-xs text-muted font-medium">{today}</span>
+              <span className="text-[15px] font-semibold text-ink">Today</span>
+              <span className="text-[13px] text-muted">{dayLabel(`${today}T00:00:00+05:30`)}</span>
             </div>
             <div className="mt-3">
               {isOnDuty ? (
                 <div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-ready-bg px-2.5 py-0.5 text-xs font-bold text-ready">
-                    <span className="size-1.5 rounded-full bg-ready animate-pulse" />
-                    On Duty
+                    On duty
                   </span>
                   <p className="mt-2 text-xs text-muted">
                     Clocked in at <strong className="text-ink">{formatClock(todayAtt.clockInAt)}</strong>
@@ -153,7 +152,7 @@ export function StaffProfilePage() {
                 loading={clockIn.isPending}
                 onClick={() => clockIn.mutate()}
               >
-                Clock In for Today
+                Clock in
               </Button>
             ) : isOnDuty ? (
               <Button
@@ -163,7 +162,7 @@ export function StaffProfilePage() {
                 loading={clockOut.isPending}
                 onClick={() => clockOut.mutate(todayAtt.id)}
               >
-                Clock Out
+                Clock out
               </Button>
             ) : (
               <Button
@@ -172,7 +171,7 @@ export function StaffProfilePage() {
                 loading={clockIn.isPending}
                 onClick={() => clockIn.mutate()}
               >
-                Clock In Again
+                Clock in again
               </Button>
             )}
           </div>
@@ -184,7 +183,7 @@ export function StaffProfilePage() {
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div className="flex items-center gap-2">
             <UserCheck className="size-5 text-brand-700" />
-            <h3 className="font-semibold text-ink">Personal Attendance Report (Past 30 Days)</h3>
+            <h3 className="font-semibold text-ink">Last 30 days</h3>
           </div>
           {user?.role !== "housekeeping" && (
             <Link to="/reports" className="text-xs font-semibold text-brand-700 hover:underline flex items-center gap-1">
@@ -204,11 +203,11 @@ export function StaffProfilePage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-line bg-sand/40 text-xs font-semibold text-muted uppercase">
+              <thead className="border-b border-line bg-sand/40 text-xs font-semibold text-muted">
                 <tr>
                   <th className="px-5 py-3">Date</th>
-                  <th className="px-5 py-3">Clock In</th>
-                  <th className="px-5 py-3">Clock Out</th>
+                  <th className="px-5 py-3">Clock in</th>
+                  <th className="px-5 py-3">Clock out</th>
                   <th className="px-5 py-3">Status</th>
                   <th className="px-5 py-3">Notes</th>
                 </tr>
@@ -217,8 +216,8 @@ export function StaffProfilePage() {
                 {history.map((h) => (
                   <tr key={h.id} className="hover:bg-sand/30 transition-colors">
                     <td className="px-5 py-3 font-medium text-ink tabular">{dayLabel(`${h.date}T00:00:00+05:30`)}</td>
-                    <td className="px-5 py-3 font-mono text-xs tabular text-ink-soft">{formatClock(h.clockInAt)}</td>
-                    <td className="px-5 py-3 font-mono text-xs tabular text-ink-soft">
+                    <td className="px-5 py-3 tabular text-ink-soft">{formatClock(h.clockInAt)}</td>
+                    <td className="px-5 py-3 tabular text-ink-soft">
                       {h.clockOutAt ? formatClock(h.clockOutAt) : <span className="text-ready font-medium">On duty</span>}
                     </td>
                     <td className="px-5 py-3">

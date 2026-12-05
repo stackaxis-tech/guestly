@@ -178,7 +178,7 @@ function PropertyCard({ p, onAction }: { p: Property; onAction: (k: "payment" | 
         <PropertyLogo name={p.name} url={p.logoUrl} size={48} className="rounded-lg" />
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{p.name}</p>
-          <p className="text-sm text-muted">{place || "No address yet"}{p.gstin && ` · GSTIN ${p.gstin}`}</p>
+          <p className="text-sm text-muted">{place || "No address yet"}{p.gstin && `, GSTIN ${p.gstin}`}</p>
         </div>
         <Button size="sm" variant="ghost" icon={<Pencil className="size-4" />} onClick={() => onAction("editProperty")}>
           Edit & logo
@@ -189,7 +189,7 @@ function PropertyCard({ p, onAction }: { p: Property; onAction: (k: "payment" | 
           <div>
             <p className="text-xs text-muted">Plan</p>
             <p className="text-sm font-semibold">
-              {planLabel(s.plan, s.periodMonths)} · <span className="tabular">{rupees(s.amount)}</span>
+              {planLabel(s.plan, s.periodMonths)}, <span className="tabular">{rupees(s.amount)}</span>
             </p>
           </div>
           <div>
@@ -200,7 +200,7 @@ function PropertyCard({ p, onAction }: { p: Property; onAction: (k: "payment" | 
           </div>
           <span className={clsx("rounded-full px-2.5 py-0.5 text-xs font-semibold", meta.className)}>
             {meta.label}
-            {b.state === "grace" && ` · read-only in ${b.graceDaysLeft} ${b.graceDaysLeft === 1 ? "day" : "days"}`}
+            {b.state === "grace" && `, read-only in ${b.graceDaysLeft} ${b.graceDaysLeft === 1 ? "day" : "days"}`}
           </span>
           <div className="ml-auto flex gap-2">
             <Button size="sm" variant="secondary" icon={<CalendarClock className="size-4" />} onClick={() => onAction("plan")}>
@@ -522,7 +522,7 @@ function UsersList({ client }: { client: ClientDetail }) {
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{u.name}</span>
                 <span className="block text-sm text-muted">
-                  {roleName[u.role] ?? u.role} · {u.email}
+                  {roleName[u.role] ?? u.role}, {u.email}
                 </span>
               </span>
               {u.activated ? (

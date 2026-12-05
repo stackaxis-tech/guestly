@@ -65,7 +65,7 @@ function DesktopToday() {
     <>
       <PageHeader
         title={`${greeting()}, ${firstName}`}
-        description={`${todayLabel()} · ${property.name}`}
+        description={`${todayLabel()}, ${property.name}`}
         actions={
           <div className="flex items-center gap-2">
             {canManage(user?.role) && (
@@ -117,10 +117,6 @@ function DesktopToday() {
         <div className="mt-6">
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="relative flex size-2.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ready opacity-75" />
-                <span className="relative inline-flex size-2.5 rounded-full bg-ready" />
-              </span>
               <h2 className="font-display font-bold text-lg text-ink">Today</h2>
             </div>
           </div>
@@ -200,7 +196,7 @@ function DesktopToday() {
                           </span>
                           <span className="min-w-0 flex-1 truncate">
                             <span className="block truncate font-semibold">{x.guestName}</span>
-                            <span className="block truncate text-xs text-muted">Checked out · Room {x.roomNumber}</span>
+                            <span className="block truncate text-xs text-muted">Checked out, Room {x.roomNumber}</span>
                           </span>
                         </Link>
                         <Button
@@ -238,7 +234,7 @@ function DesktopToday() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{r.guestName}</span>
                   <span className="block truncate text-xs text-muted">
-                    {r.checkIn < todayIso ? `Late arrival · was due ${dayLabel(r.checkIn)}` : `Until ${dayLabel(r.checkOut)}`}
+                    {r.checkIn < todayIso ? `Late arrival, was due ${dayLabel(r.checkIn)}` : `Until ${dayLabel(r.checkOut)}`}
                   </span>
                 </span>
                 <Link to={`/check-in?reservation=${r.id}`}>
