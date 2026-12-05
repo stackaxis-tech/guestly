@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { Camera, EyeOff, RefreshCw, RotateCcw, Trash2, Upload, X } from "lucide-react";
+import { Camera, EyeOff, IdCard, RefreshCw, RotateCcw, ScanFace, Trash2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { isNative } from "../lib/platform";
 import { Button } from "./ui";
@@ -117,7 +117,7 @@ export function CameraCapture({ label, hint, facing, value, onChange, redact, on
       <p className="mb-1.5 text-sm font-medium text-ink-soft">{label}</p>
       <div
         className={clsx(
-          "relative flex items-center justify-center overflow-hidden rounded-xl border-2 border-dashed bg-sand/40",
+          "relative flex items-center justify-center overflow-hidden rounded-xl border-[1.5px] border-dashed bg-sand/40",
           shape === "portrait" ? "aspect-[3/4] w-36" : "aspect-[1.586] w-full max-w-xs",
           message ? "border-danger" : value ? "border-transparent" : "border-line-strong",
         )}
@@ -125,15 +125,15 @@ export function CameraCapture({ label, hint, facing, value, onChange, redact, on
         {preview ? (
           <img src={preview} alt={label} className="size-full object-cover" />
         ) : (
-          <div className="flex flex-col items-center gap-1 p-3 text-center text-muted">
-            <Camera className="size-6" aria-hidden />
-            {hint && <span className="text-xs">{hint}</span>}
+          <div className="flex flex-col items-center gap-2.5 p-4 text-center">
+            <ScanFrame portrait={shape === "portrait"} />
+            {hint && <span className="max-w-56 text-[13px] leading-snug text-muted">{hint}</span>}
           </div>
         )}
         {busy && <div className="absolute inset-0 flex items-center justify-center bg-paper/70 text-sm">Processing…</div>}
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
-        <Button type="button" size="sm" variant={value ? "secondary" : "primary"} icon={<Camera className="size-4" />} onClick={takePhoto}>
+        <Button type="button" size="sm" variant="secondary" icon={<Camera className="size-4" />} onClick={takePhoto}>
           {value ? "Retake" : "Take photo"}
         </Button>
         <Button type="button" size="sm" variant="ghost" icon={<Upload className="size-4" />} onClick={() => fileInput.current?.click()}>
@@ -182,6 +182,21 @@ export function CameraCapture({ label, hint, facing, value, onChange, redact, on
         />
       )}
     </div>
+  );
+}
+
+/** The empty-state mark: the card (or a face, for the guest photo) inside viewfinder corners. */
+function ScanFrame({ portrait }: { portrait?: boolean }) {
+  const corner = "absolute size-3.5 border-ink-soft/45";
+  const Icon = portrait ? ScanFace : IdCard;
+  return (
+    <span className="relative flex size-14 items-center justify-center rounded-xl bg-paper text-ink-soft shadow-[var(--shadow-card)]" aria-hidden>
+      <span className={clsx(corner, "top-1.5 left-1.5 rounded-tl-md border-t-2 border-l-2")} />
+      <span className={clsx(corner, "top-1.5 right-1.5 rounded-tr-md border-t-2 border-r-2")} />
+      <span className={clsx(corner, "bottom-1.5 left-1.5 rounded-bl-md border-b-2 border-l-2")} />
+      <span className={clsx(corner, "right-1.5 bottom-1.5 rounded-br-md border-r-2 border-b-2")} />
+      <Icon className="size-6" strokeWidth={1.7} />
+    </span>
   );
 }
 

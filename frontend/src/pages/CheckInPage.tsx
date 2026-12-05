@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { ArrowLeft, BadgeCheck, BedDouble, CalendarPlus, Clock, IdCard, Loader2, Plus, ShieldCheck, Sparkles, Trash2, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BadgeCheck, BedDouble, CalendarPlus, Clock, IdCard, Loader2, Plus, ShieldCheck, Trash2, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { CameraCapture } from "../components/CameraCapture";
@@ -207,7 +207,7 @@ function ScanNote({ scan, onUseScanned }: { scan: ScanState; onUseScanned: () =>
   return (
     <div className="rounded-lg bg-ready-bg/70 border border-ready/20 px-3.5 py-2.5 text-sm text-ready" role="status">
       <p className="flex items-center gap-2 font-medium">
-        <BadgeCheck className="size-4 shrink-0" aria-hidden /> Details extracted from {label} and auto-populated.
+        <BadgeCheck className="size-4 shrink-0" aria-hidden /> Filled in from the {label}. Check before saving.
       </p>
       {extractedList.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5 text-xs text-ink-soft">
@@ -232,7 +232,7 @@ function ScanNote({ scan, onUseScanned }: { scan: ScanState; onUseScanned: () =>
 }
 
 const scanHint: Record<DocType, string> = {
-  aadhaar: "Card photo or QR code to auto-fill details",
+  aadhaar: "Front of the card, with the QR code in view",
   passport: "Photo page, with MRZ (<<< lines) in view",
   pan: "Flat, filling the frame with name and number",
   voter_id: "Flat, filling the frame with EPIC number",
@@ -807,16 +807,7 @@ export function CheckInPage() {
               </div>
             </Section>
 
-            <Section icon={IdCard} title="ID proof" description="Scan Aadhaar, Passport, DL, Voter ID or PAN to auto-fill guest details.">
-              <div className="mb-4 rounded-xl border border-brand-200 bg-brand-50/60 p-3.5 text-xs text-brand-900">
-                <p className="font-semibold text-brand-800 flex items-center gap-1.5">
-                  <Sparkles className="size-4 shrink-0 text-brand-700" />
-                  Automatic ID Detail Extraction & Autofill
-                </p>
-                <p className="mt-1 leading-relaxed text-brand-900">
-                  Upload or photograph front and back photos of any supported ID (Aadhaar, Passport, Driving Licence, Voter ID, or PAN). Gustlog automatically extracts the document details and auto-populates the guest's <strong>Name</strong>, <strong>ID Number</strong>, <strong>Date of Birth</strong>, <strong>Gender</strong>, and <strong>Address</strong> into the form above.
-                </p>
-              </div>
+            <Section icon={IdCard} title="ID proof" description="Aadhaar, Passport, Driving licence, Voter ID or PAN.">
               {found && (lookup.docs?.length ?? 0) > 0 && (
                 <div className="mb-5 flex flex-col gap-2">
                   {(
