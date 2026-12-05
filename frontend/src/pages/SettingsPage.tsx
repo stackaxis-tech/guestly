@@ -461,32 +461,111 @@ function PlanCard() {
   const s = property.subscription;
   const b = property.billing;
   if (!s || !b) return null;
-  const plan = s.plan === "annual" ? "Annual" : s.plan === "monthly" ? "Monthly" : `Every ${s.periodMonths} months`;
-  const ends = new Date(s.endsOn.slice(0, 10) + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
-  const label: Record<string, [string, string]> = {
-    trial: ["Free trial", "bg-brand-50 text-brand-700"],
+
+  const day = (iso: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" }) =>
+    new Date(iso.slice(0, 10) + "T00:00:00").toLocaleDateString("en-IN", opts);
+  const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+  const name = s.isTrial ? "Free trial" : s.plan === "annual" ? "Annual plan" : s.plan === "monthly" ? "Monthly plan" : `${s.periodMonths}-month plan`;
+  const per = s.plan === "annual" ? "a year" : s.plan === "monthly" ? "a month" : `every ${s.periodMonths} months`;
+
+  const status: Record<typeof b.state, [string, string]> = {
+    trial: ["Free trial", "bg-accent-50 text-accent-700"],
     active: ["Active", "bg-ready-bg text-ready"],
     grace: ["Renewal due", "bg-accent-50 text-accent-700"],
-    expired: ["Expired, read-only", "bg-danger-bg text-danger"],
+    expired: ["Read-only", "bg-danger-bg text-danger"],
   };
-  const [text, cls] = label[b.state];
+  const [statusText, statusTone] = status[b.state];
+
+  // The bar shows how much of the paid period is left: full on day one, empty at the end.
+  const start = new Date(s.startsOn.slice(0, 10) + "T00:00:00").getTime();
+  const stop = new Date(s.endsOn.slice(0, 10) + "T00:00:00").getTime();
+  const remaining = stop > start ? Math.min(1, Math.max(0, (stop - Date.now()) / (stop - start))) : 0;
+  const barTone = b.state === "expired" ? "bg-danger" : b.state === "grace" || b.daysLeft <= 15 ? "bg-accent-500" : "bg-ready";
+
+  const left =
+    b.state === "expired"
+      ? `Ended ${day(s.endsOn, { day: "numeric", month: "short" })}`
+      : b.state === "grace"
+        ? `${days(b.graceDaysLeft)} of full access left`
+        : b.daysLeft === 0
+          ? "Ends today"
+          : `${days(b.daysLeft)} left`;
+
+  const facts: [string, string][] = [
+    ["Property", property.name],
+    [s.isTrial ? "Trial period" : "Plan period", `${day(s.startsOn, { day: "numeric", month: "short", year: "numeric" })} to ${day(s.endsOn, { day: "numeric", month: "short", year: "numeric" })}`],
+    ["Billed", "Per property"],
+    ["After the end date", `${days(s.graceDays)} of full access, then read-only until renewed`],
+  ];
+
   return (
-    <Card>
-      <SectionHeader title="Your Gustlog plan" body="Billed per property. To renew or change your plan, contact Gustlog." />
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4">
-        <div>
-          <p className="text-xs text-muted">Plan</p>
-          <p className="font-semibold">
-            {plan}, <span className="tabular">{rupees(s.amount)}</span>
-          </p>
+    <div className="flex flex-col gap-4">
+      <Card>
+        <SectionHeader title="Your Gustlog plan" body="Billed per property. To renew or change your plan, contact Gustlog." />
+        <div className="px-5 py-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-display text-lg font-bold">{name}</h3>
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusTone}`}>{statusText}</span>
+              </div>
+              <p className="mt-1 text-sm text-muted">
+                {s.isTrial ? "Trial ends" : b.daysLeft < 0 ? "Ended on" : "Paid until"} {day(s.endsOn)}
+              </p>
+            </div>
+            {!s.isTrial && (
+              <p className="text-right">
+                <span className="tabular font-display text-2xl font-bold">{rupees(s.amount)}</span>
+                <span className="ml-1 text-sm text-muted">{per}</span>
+              </p>
+            )}
+          </div>
+
+          <div className="mt-5">
+            <div className="h-2 overflow-hidden rounded-full bg-sand" role="progressbar" aria-label="Plan period left" aria-valuenow={Math.round(remaining * 100)} aria-valuemin={0} aria-valuemax={100}>
+              <div className={`h-full w-full origin-left rounded-full ${barTone}`} style={{ transform: `scaleX(${remaining})` }} />
+            </div>
+            <div className="mt-2 flex justify-between text-[13px] text-muted">
+              <span>{day(s.startsOn, { day: "numeric", month: "short" })}</span>
+              <span className="font-semibold text-ink">{left}</span>
+              <span>{day(s.endsOn, { day: "numeric", month: "short" })}</span>
+            </div>
+          </div>
+
+          {b.state === "grace" && (
+            <p className="mt-4 rounded-lg bg-accent-50 px-4 py-3 text-sm text-accent-700">
+              Your plan ended on {day(s.endsOn)}. Renew within {days(b.graceDaysLeft)} to keep adding guests and bills.
+            </p>
+          )}
+          {b.state === "expired" && (
+            <p className="mt-4 rounded-lg bg-danger-bg px-4 py-3 text-sm text-danger">
+              Gustlog is read-only. Your data is safe; contact Gustlog to renew and everything opens again.
+            </p>
+          )}
         </div>
-        <div>
-          <p className="text-xs text-muted">{b.state === "trial" ? "Trial ends" : b.daysLeft < 0 ? "Ended on" : "Paid until"}</p>
-          <p className="font-semibold">{ends}</p>
-        </div>
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>{text}</span>
-      </div>
-    </Card>
+      </Card>
+
+      <Card>
+        <dl className="divide-y divide-line/70">
+          {facts.map(([k, v]) => (
+            <div key={k} className="flex flex-col gap-0.5 px-5 py-3.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+              <dt className="text-sm text-muted">{k}</dt>
+              <dd className="text-sm font-medium sm:text-right">{v}</dd>
+            </div>
+          ))}
+          {s.isTrial && property.entryUsage && (
+            <div className="flex flex-col gap-0.5 px-5 py-3.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+              <dt className="text-sm text-muted">Free entries used</dt>
+              <dd className="tabular text-sm font-medium sm:text-right">
+                {property.entryUsage.total} of {property.entryUsage.limit}
+              </dd>
+            </div>
+          )}
+        </dl>
+      </Card>
+
+      <p className="px-1 text-[13px] text-muted">Gustlog sends a receipt link with every payment you make.</p>
+    </div>
   );
 }
 
