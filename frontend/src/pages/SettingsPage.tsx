@@ -1,9 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, BedDouble, Building2, Check, CreditCard, ImageIcon, MessageCircle, Pencil, Plus, Receipt, UserCheck, UserCircle, Users, type LucideIcon } from "lucide-react";
-import { Navigate, useParams } from "react-router-dom";
+import { ArrowUpRight, BarChart3, BedDouble, Building2, Check, CreditCard, ImageIcon, MessageCircle, Pencil, Plus, Receipt, Search, UserCheck, UserCircle, Users, type LucideIcon } from "lucide-react";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { ListGroup, ListRow, SearchBar, SubPageHeader } from "../components/mobile";
-import { useState } from "react";
+import clsx from "clsx";
+import { createContext, useContext, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button, Card, ErrorNote, Field, Input, PageHeader, Select, Sheet, Spinner, Textarea } from "../components/ui";
@@ -52,25 +54,124 @@ const settingsGroups: { title: string; rows: SettingsRow[] }[] = [
   },
 ];
 
-const sections: Record<SectionId, { title: string; render: (readOnly: boolean) => React.ReactNode }> = {
-  profile: { title: "Property profile", render: (ro) => <PropertyForm readOnly={ro} /> },
-  logo: { title: "Logo", render: (ro) => <LogoCard readOnly={ro} /> },
-  "front-desk": { title: "Front desk, GST & stay rules", render: (ro) => <FrontDeskCard readOnly={ro} /> },
-  messages: { title: "WhatsApp messages", render: (ro) => <MessagesCard readOnly={ro} /> },
-  "room-types": { title: "Room types & tariffs", render: (ro) => <RoomTypes readOnly={ro} /> },
-  plan: { title: "Gustlog plan", render: () => <PlanCard /> },
+const sections: Record<SectionId, { title: string; body: string; render: (readOnly: boolean) => React.ReactNode }> = {
+  profile: { title: "Property profile", body: "Shown on GST invoices and the guest review page.", render: (ro) => <PropertyForm readOnly={ro} /> },
+  logo: { title: "Logo", body: "Shown in your Gustlog app, on invoices, and on the guest review page.", render: (ro) => <LogoCard readOnly={ro} /> },
+  "front-desk": { title: "Front desk, GST & stay rules", body: "Used in guest messages and on every bill.", render: (ro) => <FrontDeskCard readOnly={ro} /> },
+  messages: { title: "WhatsApp messages", body: "The wording sent to guests. Staff always see a preview before WhatsApp opens.", render: (ro) => <MessagesCard readOnly={ro} /> },
+  "room-types": { title: "Room types & tariffs", body: "Base nightly rates before GST. You can still adjust the rate at check-in.", render: (ro) => <RoomTypes readOnly={ro} /> },
+  plan: { title: "Gustlog plan", body: "Billed per property. To renew or change your plan, contact Gustlog.", render: () => <PlanCard /> },
 };
 
-/** Settings home: a searchable list; each row opens its own page. */
-export function SettingsPage() {
-  const [q, setQ] = useState("");
+function filterGroups(q: string) {
   const needle = q.trim().toLowerCase();
-  const groups = settingsGroups
+  return settingsGroups
     .map((g) => ({
       ...g,
       rows: g.rows.filter((r) => !needle || `${r.label} ${r.hint} ${r.keywords ?? ""}`.toLowerCase().includes(needle)),
     }))
     .filter((g) => g.rows.length > 0);
+}
+
+/* Desktop (1024px and up) shows the list and the open section side by side; phones keep list → page. */
+const desktopQuery = "(min-width: 1024px)";
+function useIsDesktop() {
+  const [desktop, setDesktop] = useState(() => window.matchMedia(desktopQuery).matches);
+  useEffect(() => {
+    const m = window.matchMedia(desktopQuery);
+    const on = () => setDesktop(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return desktop;
+}
+
+/** Set inside the desktop pane, where the pane heading already names the section;
+ *  holds the slot beside that heading where a section's action button goes. */
+const InPane = createContext<{ actions: HTMLElement | null } | null>(null);
+
+function SettingsDesktop({ active }: { active: SectionId }) {
+  const { user } = useAuth();
+  const [q, setQ] = useState("");
+  const groups = filterGroups(q);
+  const s = sections[active];
+  const [actions, setActions] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [active]);
+
+  return (
+    <>
+      <PageHeader title="Settings" description="Property details, rooms, team and reports." />
+      <div className="grid grid-cols-[256px_minmax(0,1fr)] items-start gap-10">
+        <nav aria-label="Settings sections" className="sticky top-24">
+          <label className="mb-5 flex h-10 items-center gap-2 rounded-lg bg-paper px-3 shadow-[var(--shadow-card)] focus-within:ring-2 focus-within:ring-ink/10">
+            <Search className="size-4 shrink-0 text-muted" aria-hidden />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search settings"
+              aria-label="Search settings"
+              className="h-full min-w-0 flex-1 bg-transparent text-sm placeholder:text-muted/70 focus:outline-none"
+            />
+          </label>
+          {groups.length === 0 ? (
+            <p className="px-3 text-sm text-muted">No settings match “{q}”.</p>
+          ) : (
+            <div className="flex flex-col gap-5">
+              {groups.map((g) => (
+                <div key={g.title}>
+                  <h2 className="mb-1 px-3 text-[13px] font-semibold text-muted">{g.title}</h2>
+                  <ul className="flex flex-col gap-0.5">
+                    {g.rows.map((r) => {
+                      const here = r.id === active;
+                      const leaves = !r.to.startsWith("/settings/");
+                      return (
+                        <li key={r.id}>
+                          <Link
+                            to={r.to}
+                            title={r.hint}
+                            aria-current={here ? "page" : undefined}
+                            className={clsx(
+                              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+                              here ? "bg-paper font-semibold text-ink shadow-[var(--shadow-card)]" : "text-ink-soft hover:bg-paper/70 hover:text-ink",
+                            )}
+                          >
+                            <r.icon className={clsx("size-4 shrink-0", here ? "text-brand-700" : "text-muted")} aria-hidden />
+                            <span className="min-w-0 flex-1 truncate">{r.label}</span>
+                            {leaves && <ArrowUpRight className="size-3.5 shrink-0 text-muted" aria-label="Opens another page" />}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </nav>
+        <section aria-labelledby="settings-pane-title" className="min-w-0">
+          <div className="mb-4 flex items-end justify-between gap-4">
+            <div>
+              <h2 id="settings-pane-title" className="font-display text-xl font-bold">{s.title}</h2>
+              <p className="mt-1 text-sm text-muted">{s.body}</p>
+            </div>
+            <div ref={setActions} className="shrink-0" />
+          </div>
+          <InPane.Provider value={{ actions }}>{s.render(!canManage(user?.role))}</InPane.Provider>
+        </section>
+      </div>
+    </>
+  );
+}
+
+/** Settings home: a searchable list; each row opens its own page. */
+export function SettingsPage() {
+  const desktop = useIsDesktop();
+  const [q, setQ] = useState("");
+  const groups = filterGroups(q);
+  if (desktop) return <SettingsDesktop active="profile" />;
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -98,8 +199,10 @@ export function SettingsPage() {
 export function SettingsSectionPage() {
   const { section } = useParams();
   const { user } = useAuth();
+  const desktop = useIsDesktop();
   const s = sections[section as SectionId];
   if (!s) return <Navigate to="/settings" replace />;
+  if (desktop) return <SettingsDesktop active={section as SectionId} />;
   return (
     <div className="mx-auto max-w-2xl">
       <SubPageHeader title={s.title} back="/settings" />
@@ -109,6 +212,9 @@ export function SettingsSectionPage() {
 }
 
 function SectionHeader({ title, body, action }: { title: string; body: string; action?: React.ReactNode }) {
+  // On desktop the pane heading already says this, so keep only the action.
+  const pane = useContext(InPane);
+  if (pane) return action && pane.actions ? createPortal(action, pane.actions) : null;
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
       <div>
@@ -550,7 +656,7 @@ function FrontDeskCard({ readOnly }: { readOnly: boolean }) {
               )}
             </Field>
           </div>
-          <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800" role="status">
+          <p className="rounded-lg bg-sand px-4 py-3 text-sm text-ink-soft" role="status">
             {v.checkoutPolicy === "fixed" ? (
               <>
                 Guests check in from <strong>{clock12(property.checkInTime)}</strong> and leave by <strong>{clock12(property.checkOutTime)}</strong>; one night per date.
@@ -582,7 +688,7 @@ function FrontDeskCard({ readOnly }: { readOnly: boolean }) {
           {rateSelect("serviceGstRate", "GST on other charges", "Food, laundry, extra bed…")}
         </div>
         {v.gstRegistered && limitPaise !== null && (
-          <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800 sm:col-span-2" role="status">
+          <p className="rounded-lg bg-sand px-4 py-3 text-sm text-ink-soft sm:col-span-2" role="status">
             A room at <strong>{limit}</strong> or less per night is billed <strong>{v.roomGstLow}% GST</strong>. A room above {limit} is billed{" "}
             <strong>{v.roomGstHigh}% GST</strong>. Other charges are billed <strong>{v.serviceGstRate}% GST</strong>.
           </p>
