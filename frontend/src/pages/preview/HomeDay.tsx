@@ -22,7 +22,7 @@ export function HomeDay() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="relative overflow-hidden rounded-2xl bg-ink px-5 pt-5 pb-5 text-white shadow-[var(--shadow-float)]">
+      <section className="relative overflow-hidden rounded-2xl bg-night px-5 pt-5 pb-5 text-white shadow-[var(--shadow-float)]">
         {/* the red "welcome light" from the logo */}
         <span className="absolute top-5 right-5 size-2.5 rounded-full bg-brand-500 shadow-[0_0_0_6px_color-mix(in_srgb,var(--color-brand-500)_22%,transparent)]" aria-hidden />
         <p className="text-sm text-white/60">{longDate()}</p>

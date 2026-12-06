@@ -208,7 +208,7 @@ function Overlay({ children, onClose, title }: { children: React.ReactNode; onCl
     ref.current?.showModal();
   }, []);
   return (
-    <dialog ref={ref} onClose={onClose} className="m-0 h-dvh max-h-none w-full max-w-none bg-ink p-0 text-ivory backdrop:bg-ink" aria-label={title}>
+    <dialog ref={ref} onClose={onClose} className="m-0 h-dvh max-h-none w-full max-w-none bg-night p-0 text-white backdrop:bg-night" aria-label={title}>
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
           <p className="font-semibold">{title}</p>
@@ -408,7 +408,7 @@ function Redactor({ image, instruction, onCancel, onDone }: { image: Blob; instr
 
   return (
     <Overlay onClose={onCancel} title="Hide the Aadhaar number">
-      <p className="flex items-start gap-2 px-4 pb-3 text-sm text-ivory/80">
+      <p className="flex items-start gap-2 px-4 pb-3 text-sm text-white/80">
         <EyeOff className="mt-0.5 size-4 shrink-0 text-accent-300" aria-hidden />
         {instruction}
       </p>
@@ -434,10 +434,10 @@ function Redactor({ image, instruction, onCancel, onDone }: { image: Blob; instr
         />
       </div>
       <div className="flex flex-wrap items-center justify-center gap-3 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <Button variant="ghost" className="text-ivory hover:bg-white/10 hover:text-ivory" icon={<RotateCcw className="size-4" />} disabled={!rects.length} onClick={() => setRects((r) => r.slice(0, -1))}>
+        <Button variant="ghost" className="text-white hover:bg-white/10 hover:text-white" icon={<RotateCcw className="size-4" />} disabled={!rects.length} onClick={() => setRects((r) => r.slice(0, -1))}>
           Undo
         </Button>
-        <Button variant="ghost" className="text-ivory hover:bg-white/10 hover:text-ivory" onClick={() => onDone(image)}>
+        <Button variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => onDone(image)}>
           Keep without hiding
         </Button>
         <Button disabled={!rects.length} onClick={done} className="bg-accent-400 text-ink hover:bg-accent-300">

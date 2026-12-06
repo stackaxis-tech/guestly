@@ -258,7 +258,7 @@ function Section({ step, title, body, children }: { step: number; title: string;
   return (
     <Card>
       <div className="flex gap-3 border-b border-line px-5 py-4">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-ivory">{step}</span>
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-white">{step}</span>
         <div>
           <h2 className="font-semibold">{title}</h2>
           <p className="text-sm text-muted">{body}</p>

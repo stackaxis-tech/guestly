@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, BarChart3, BedDouble, Building2, Check, CreditCard, ImageIcon, MessageCircle, Pencil, Plus, Receipt, Search, UserCheck, UserCircle, Users, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, BarChart3, BedDouble, Building2, Check, CreditCard, ImageIcon, MessageCircle, Pencil, Plus, Receipt, Search, SunMoon, UserCheck, UserCircle, Users, type LucideIcon } from "lucide-react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { ListGroup, ListRow, SearchBar, SubPageHeader } from "../components/mobile";
 import clsx from "clsx";
@@ -15,10 +15,11 @@ import { clock12, rupees, toPaise } from "../lib/format";
 import { useCurrentProperty, type Property } from "../lib/property";
 import { LogoPicker } from "../components/PropertyLogo";
 import { PoweredBy } from "../components/PoweredBy";
+import { ThemePicker } from "../components/ThemePicker";
 import { useRoomTypes, type RoomType } from "../lib/rooms";
 import { modeLabel, openRazorpay, startPayment, useBillingInfo, usePlanPayments } from "../lib/billing";
 
-type SectionId = "profile" | "logo" | "front-desk" | "messages" | "room-types" | "plan";
+type SectionId = "profile" | "logo" | "front-desk" | "messages" | "room-types" | "plan" | "appearance";
 
 type SettingsRow = { id: string; label: string; hint: string; icon: LucideIcon; to: string; keywords?: string };
 
@@ -51,6 +52,7 @@ const settingsGroups: { title: string; rows: SettingsRow[] }[] = [
     rows: [
       { id: "plan", label: "Gustlog plan", hint: "Your subscription and renewal date", icon: CreditCard, to: "/settings/plan", keywords: "subscription billing" },
       { id: "profile-me", label: "My profile & attendance", hint: "Clock in, clock out, history", icon: UserCircle, to: "/profile" },
+      { id: "appearance", label: "Appearance", hint: "Light, dark, or match this device", icon: SunMoon, to: "/settings/appearance", keywords: "dark mode light theme night colour color" },
     ],
   },
 ];
@@ -62,6 +64,7 @@ const sections: Record<SectionId, { title: string; body: string; render: (readOn
   messages: { title: "WhatsApp messages", body: "The wording sent to guests. Staff always see a preview before WhatsApp opens.", render: (ro) => <MessagesCard readOnly={ro} /> },
   "room-types": { title: "Room types & tariffs", body: "Base nightly rates before GST. You can still adjust the rate at check-in.", render: (ro) => <RoomTypes readOnly={ro} /> },
   plan: { title: "Gustlog plan", body: "Billed per property. Renew online here, or contact Gustlog to change your plan.", render: () => <PlanCard /> },
+  appearance: { title: "Appearance", body: "How Gustlog looks on this device.", render: () => <AppearanceCard /> },
 };
 
 function filterGroups(q: string) {
@@ -650,6 +653,17 @@ function PaymentHistory({ propertyId }: { propertyId: string }) {
   );
 }
 
+function AppearanceCard() {
+  return (
+    <Card>
+      <SectionHeader title="Appearance" body="How Gustlog looks on this device." />
+      <div className="px-5 py-5">
+        <ThemePicker />
+      </div>
+    </Card>
+  );
+}
+
 function LogoCard({ readOnly }: { readOnly: boolean }) {
   const property = useCurrentProperty();
   const qc = useQueryClient();
@@ -1001,7 +1015,7 @@ function TemplateSheet({ tpl, vars, propertyId, onClose, onSaved }: { tpl: Tpl; 
         <div>
           <p className="mb-1.5 text-xs font-semibold text-muted">Preview with sample details</p>
           <div className="rounded-xl bg-chat p-3">
-            <p className="max-w-[85%] rounded-lg rounded-tl-none bg-white px-3 py-2 text-sm whitespace-pre-wrap shadow-sm">{renderSample(body, vars)}</p>
+            <p className="max-w-[85%] rounded-lg rounded-tl-none bg-paper px-3 py-2 text-sm whitespace-pre-wrap shadow-sm">{renderSample(body, vars)}</p>
           </div>
         </div>
       </div>

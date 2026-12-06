@@ -136,12 +136,12 @@ function Summary({ summary, filter, onFilter }: { summary: Record<string, number
             aria-pressed={filter === c.key}
             className={clsx(
               "flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
-              filter === c.key ? "border-ink bg-ink text-white" : "border-line bg-paper text-ink-soft hover:border-line-strong hover:bg-sand",
+              filter === c.key ? "border-ink bg-ink text-paper" : "border-line bg-paper text-ink-soft hover:border-line-strong hover:bg-sand",
             )}
           >
             {c.dot && <span className={clsx("size-2 rounded-full", c.dot)} aria-hidden />}
             {c.label}
-            <span className={clsx("tabular", filter === c.key ? "text-white/70" : "text-muted")}>{c.count}</span>
+            <span className={clsx("tabular", filter === c.key ? "text-paper/70" : "text-muted")}>{c.count}</span>
           </button>
         ))}
       </div>

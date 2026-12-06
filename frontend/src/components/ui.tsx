@@ -35,7 +35,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         variant === "primary" && "border border-brand-700 bg-brand-700 text-white hover:border-brand-800 hover:bg-brand-800 active:bg-brand-900",
         variant === "secondary" && "border border-line bg-paper text-ink-soft hover:border-line-strong hover:bg-sand hover:text-ink",
         variant === "ghost" && "text-ink-soft hover:bg-sand hover:text-ink",
-        variant === "danger" && "bg-danger text-white hover:brightness-95",
+        variant === "danger" && "bg-danger text-paper hover:brightness-95",
         className,
       )}
       {...rest}
@@ -300,7 +300,7 @@ export function Sheet({
       onClick={(e) => e.target === ref.current && onClose()}
       className={clsx(
         "sheet m-0 ml-auto h-dvh max-h-dvh w-full max-w-md bg-paper p-0 text-ink shadow-[var(--shadow-pop)]",
-        "backdrop:bg-ink/30 max-sm:top-auto max-sm:bottom-0 max-sm:h-auto max-sm:max-h-[90dvh] max-sm:max-w-none max-sm:rounded-t-2xl",
+        "backdrop:bg-night/40 max-sm:top-auto max-sm:bottom-0 max-sm:h-auto max-sm:max-h-[90dvh] max-sm:max-w-none max-sm:rounded-t-2xl",
       )}
     >
       <div className="flex h-full flex-col">

@@ -10,6 +10,17 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Manrope:wght@500..800&display=swap" rel="stylesheet" />
     <title>Gustlog</title>
+    <script>
+      // Apply light/dark before the first paint (see src/lib/theme.ts).
+      try {
+        var t = localStorage.getItem("guestly.theme"), p = location.pathname;
+        var doc = p.indexOf("/i/") === 0 || p.indexOf("/p/") === 0;
+        if (!doc && (t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches))) {
+          document.documentElement.classList.add("dark");
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#1b1d1b");
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,4 +1,5 @@
 import { isNative } from "./platform";
+import { applyTheme } from "./theme";
 
 /** Native-only setup. Loaded only inside the Android/iOS app. */
 export async function initNative() {
@@ -11,16 +12,13 @@ export async function initNative() {
     else void App.exitApp();
   });
 
-  // Dark status-bar icons on our white top bar. On Android the web view sits
-  // below the bar instead of under it, so nothing hides behind the clock.
+  // On Android the web view sits below the status bar instead of under it, so nothing
+  // hides behind the clock. Its colour and icon style follow the theme (lib/theme.ts).
   try {
-    const { StatusBar, Style } = await import("@capacitor/status-bar");
-    await StatusBar.setStyle({ style: Style.Light });
+    const { StatusBar } = await import("@capacitor/status-bar");
     const { Capacitor } = await import("@capacitor/core");
-    if (Capacitor.getPlatform() === "android") {
-      await StatusBar.setOverlaysWebView({ overlay: false });
-      await StatusBar.setBackgroundColor({ color: "#ffffff" });
-    }
+    if (Capacitor.getPlatform() === "android") await StatusBar.setOverlaysWebView({ overlay: false });
+    applyTheme();
   } catch {
     // Status bar styling is cosmetic; never block start-up on it.
   }

@@ -10,7 +10,7 @@ import clsx from "clsx";
 type MarkProps = { size?: number; className?: string; tone?: "brand" | "inverse" };
 
 export function LogoMark({ size = 32, className, tone = "brand" }: MarkProps) {
-  const stroke = tone === "inverse" ? "var(--color-ivory)" : "var(--color-ink)";
+  const stroke = tone === "inverse" ? "#ffffff" : "var(--color-ink)";
   return (
     <svg
       width={size}
@@ -45,7 +45,7 @@ export function Logo({ size = 32, className, tone = "brand" }: LogoProps) {
       <span
         className={clsx(
           "font-display font-extrabold tracking-tight leading-none",
-          tone === "inverse" ? "text-ivory" : "text-ink",
+          tone === "inverse" ? "text-white" : "text-ink",
         )}
         style={{ fontSize: size * 0.7 }}
       >

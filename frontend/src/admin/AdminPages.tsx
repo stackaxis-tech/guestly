@@ -65,8 +65,8 @@ export function AdminDashboard() {
       {paying && <RecordPaymentFor clientId={paying.clientId} propertyId={paying.propertyId} onClose={() => setPaying(null)} />}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Card className="border-ink bg-ink! px-5 py-5 text-white">
-          <p className="text-sm text-white/70">Collected this month</p>
+        <Card className="border-ink bg-ink! px-5 py-5 text-paper">
+          <p className="text-sm text-paper/70">Collected this month</p>
           <p className="tabular mt-1 font-display text-4xl font-bold">{rupees(d.revenueThisMonth)}</p>
         </Card>
         <Card className="px-5 py-5">
@@ -215,10 +215,10 @@ export function ClientsPage() {
               aria-pressed={state === f.key}
               className={clsx(
                 "shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
-                state === f.key ? "border-ink bg-ink text-white" : "border-line bg-paper text-ink-soft hover:border-line-strong hover:bg-sand",
+                state === f.key ? "border-ink bg-ink text-paper" : "border-line bg-paper text-ink-soft hover:border-line-strong hover:bg-sand",
               )}
             >
-              {f.label} <span className={clsx("tabular", state === f.key ? "text-white/70" : "text-muted")}>{counts[f.key] ?? 0}</span>
+              {f.label} <span className={clsx("tabular", state === f.key ? "text-paper/70" : "text-muted")}>{counts[f.key] ?? 0}</span>
             </button>
           ))}
         </div>

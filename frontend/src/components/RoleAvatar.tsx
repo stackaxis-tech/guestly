@@ -11,7 +11,7 @@ import { roleLabel } from "../lib/auth";
 type Role = User["role"];
 
 const roleLook: Record<Role, { icon: LucideIcon; tone: string }> = {
-  owner: { icon: KeyRound, tone: "bg-ink text-white" },
+  owner: { icon: KeyRound, tone: "bg-ink text-paper" },
   manager: { icon: BriefcaseBusiness, tone: "bg-brand-50 text-brand-700" },
   front_desk: { icon: ConciergeBell, tone: "bg-ready-bg text-ready" },
   housekeeping: { icon: BrushCleaning, tone: "bg-cleaning-bg text-cleaning" },

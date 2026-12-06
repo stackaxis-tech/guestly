@@ -32,7 +32,7 @@ export function AdminShell() {
 
   return (
     <div className="min-h-dvh lg:pl-[232px]">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col overflow-y-auto bg-ink text-white/75 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[232px] flex-col overflow-y-auto bg-night text-white/75 lg:flex">
         <div className="flex items-center gap-2 px-5 pt-5 pb-6">
           <Logo size={28} tone="inverse" />
           <AdminBadge />
@@ -60,7 +60,7 @@ export function AdminShell() {
             {initials(admin?.name ?? "")}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold text-ivory">{admin?.name}</span>
+            <span className="block truncate text-sm font-semibold text-white">{admin?.name}</span>
             <span className="block truncate text-xs text-white/60">{admin?.email}</span>
           </span>
           <button onClick={logout} className="rounded-md p-1.5 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Sign out">
@@ -69,7 +69,7 @@ export function AdminShell() {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-ink px-4 py-2.5 lg:hidden">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-night px-4 py-2.5 lg:hidden">
         <span className="flex items-center gap-2">
           <LogoMark size={28} tone="inverse" />
           <AdminBadge />
@@ -122,7 +122,7 @@ export function AdminLogin() {
   const e = formState.errors;
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-ink px-4">
+    <div className="flex min-h-dvh items-center justify-center bg-night px-4">
       <div className="w-full max-w-sm rounded-2xl bg-paper p-7 shadow-[var(--shadow-pop)]">
         <div className="flex items-center gap-2">
           <Logo size={28} />

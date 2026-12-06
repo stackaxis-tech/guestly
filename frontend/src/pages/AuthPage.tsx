@@ -39,7 +39,7 @@ export function BrandPanel() {
   const isRegister = location.pathname === "/register";
 
   return (
-    <div className="relative hidden overflow-hidden bg-ink p-12 text-white lg:flex lg:flex-col">
+    <div className="relative hidden overflow-hidden bg-night p-12 text-white lg:flex lg:flex-col">
       <Logo size={34} tone="inverse" />
       <div className="mt-auto max-w-md">
         <p className="font-display text-[40px] leading-[1.1] font-medium tracking-tight">
@@ -179,7 +179,7 @@ function LoginForm() {
         <p className="mt-1 text-sm text-muted">Set up your property and start welcoming guests in minutes.</p>
         <Link
           to="/register"
-          className="mt-3 inline-flex items-center justify-center rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-white transition hover:bg-ink/90"
+          className="mt-3 inline-flex items-center justify-center rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-paper transition hover:bg-ink/90"
         >
           Register
         </Link>

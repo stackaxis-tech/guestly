@@ -9,6 +9,8 @@ import { AppShell } from "./components/AppShell";
 import { LogoMark } from "./components/brand/Logo";
 import { ApiError } from "./lib/api";
 import { isNative } from "./lib/platform";
+import { applyTheme } from "./lib/theme";
+import { useEffect } from "react";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { PropertyProvider } from "./lib/property";
 import { AuthPage } from "./pages/AuthPage";
@@ -125,8 +127,11 @@ function AdminApp() {
 
 function Root() {
   const { pathname } = useLocation();
+  const isDoc = pathname.startsWith("/i/") || pathname.startsWith("/p/");
+  // Guest documents always show light; re-apply the theme when moving in or out of one.
+  useEffect(() => applyTheme(), [isDoc]);
   // A guest's invoice link (/i/) and a client's payment receipt link (/p/) work without signing in.
-  if (pathname.startsWith("/i/") || pathname.startsWith("/p/")) {
+  if (isDoc) {
     return (
       <Routes>
         <Route path="/i/:token" element={<PublicInvoicePage />} />

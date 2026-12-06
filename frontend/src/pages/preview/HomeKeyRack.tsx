@@ -77,7 +77,7 @@ export function HomeKeyRack() {
 
 function KeyTag({ r, arriving, onClick }: { r: Room; arriving: boolean; onClick: () => void }) {
   const tone = {
-    occupied: "bg-ink text-white",
+    occupied: "bg-ink text-paper",
     ready: "bg-paper text-ink ring-1 ring-line-strong",
     cleaning: "bg-accent-200 text-accent-700",
     maintenance: "bg-sand text-muted [background-image:repeating-linear-gradient(135deg,transparent_0_6px,var(--color-line)_6px_7px)]",
@@ -90,7 +90,7 @@ function KeyTag({ r, arriving, onClick }: { r: Room; arriving: boolean; onClick:
       className={clsx("pressable relative flex h-[62px] flex-col items-center justify-center rounded-xl pt-1.5", tone, arriving && "ring-2 ring-brand-700")}
     >
       {/* the hole a key ring goes through */}
-      <span className={clsx("absolute top-1.5 size-1.5 rounded-full", r.status === "occupied" ? "bg-white/40" : "bg-ink/15")} aria-hidden />
+      <span className={clsx("absolute top-1.5 size-1.5 rounded-full", r.status === "occupied" ? "bg-paper/40" : "bg-ink/15")} aria-hidden />
       <span className="tabular font-display text-[15px] leading-none font-bold">{r.number}</span>
       <span className="mt-1 h-3 text-[10px] leading-none font-semibold opacity-80">
         {r.status === "occupied" && r.guestName ? initials(r.guestName) : arriving ? "Due" : ""}

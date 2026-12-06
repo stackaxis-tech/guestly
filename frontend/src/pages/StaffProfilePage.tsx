@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { ArrowRight, Clock, LogIn, LogOut, Mail, Phone, Shield, UserCheck, UserPlus } from "lucide-react";
+import { ThemePicker } from "../components/ThemePicker";
 import { Button, Card, EmptyState, ErrorNote, PageHeader, Spinner } from "../components/ui";
 import { api } from "../lib/api";
 import { canManage, roleLabel, useAuth } from "../lib/auth";
@@ -177,6 +178,16 @@ export function StaffProfilePage() {
           </div>
         </Card>
       </div>
+
+      <Card>
+        <div className="border-b border-line px-5 py-4">
+          <h3 className="font-semibold text-ink">Appearance</h3>
+          <p className="mt-0.5 text-sm text-muted">How Gustlog looks on this device.</p>
+        </div>
+        <div className="px-5 py-5">
+          <ThemePicker />
+        </div>
+      </Card>
 
       {/* Attendance History Report */}
       <Card className="overflow-hidden">
