@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "../lib/api";
-import type { Property } from "../lib/property";
+import { planDisplayName, type Property } from "../lib/property";
 
 export type Admin = { id: string; name: string; email: string };
 type AdminSession = { accessToken: string; admin: Admin };
@@ -91,6 +91,13 @@ export type Payment = {
   notes: string;
   recordedBy: string;
   createdAt: string;
+  /** A voided payment keeps its receipt number but no longer counts as money received. */
+  voided: boolean;
+  voidedAt: string | null;
+  voidReason: string;
+  /** True only for the latest payment of a property that is not already void. */
+  canVoid: boolean;
+  receiptUrl: string;
 };
 
 export type ClientUser = {
@@ -162,23 +169,22 @@ export function useInvalidateAdmin() {
 
 export const clientStateMeta: Record<ClientState, { label: string; className: string; dot: string }> = {
   active: { label: "Active", className: "bg-ready-bg text-ready", dot: "bg-ready" },
-  trial: { label: "Trial", className: "bg-teal-50 text-teal-700", dot: "bg-teal-400" },
-  expiring: { label: "Renewing soon", className: "bg-marigold-50 text-marigold-700", dot: "bg-marigold-400" },
+  trial: { label: "Trial", className: "bg-brand-50 text-brand-700", dot: "bg-brand-400" },
+  expiring: { label: "Renewing soon", className: "bg-accent-50 text-accent-700", dot: "bg-accent-400" },
   overdue: { label: "Overdue", className: "bg-danger-bg text-danger", dot: "bg-danger" },
   suspended: { label: "Suspended", className: "bg-maintenance-bg text-maintenance", dot: "bg-maintenance" },
 };
 
 export const billingStateMeta: Record<string, { label: string; className: string }> = {
-  trial: { label: "Trial", className: "bg-teal-50 text-teal-700" },
+  trial: { label: "Trial", className: "bg-brand-50 text-brand-700" },
   active: { label: "Active", className: "bg-ready-bg text-ready" },
-  grace: { label: "In grace period", className: "bg-marigold-50 text-marigold-700" },
+  grace: { label: "In grace period", className: "bg-accent-50 text-accent-700" },
   expired: { label: "Expired · read-only", className: "bg-danger-bg text-danger" },
 };
 
 export const modeLabel: Record<Payment["mode"], string> = { upi: "UPI", bank: "Bank transfer", cash: "Cash", other: "Other" };
 
-export const planLabel = (plan: string, months: number) =>
-  plan === "annual" ? "Annual" : plan === "monthly" ? "Monthly" : `Every ${months} months`;
+export const planLabel = (plan: string, months: number) => planDisplayName(plan, months);
 
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -201,7 +207,7 @@ export function relativeDays(days: number): string {
 
 /** WhatsApp share link for an invite (opens WhatsApp with the message prefilled). */
 export function whatsappInviteLink(phone: string, name: string, url: string): string {
-  const text = `Hi ${name}, your Guestlog account is ready. Set your password here: ${url}`;
+  const text = `Hi ${name}, your Gustlog account is ready. Set your password here: ${url}`;
   const digits = phone.replace(/\D/g, "");
   const to = digits.length === 10 ? "91" + digits : digits;
   return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;

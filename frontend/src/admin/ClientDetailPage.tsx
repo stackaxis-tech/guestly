@@ -18,12 +18,12 @@ import {
   formatDate,
   planLabel,
   relativeDays,
-  todayISO,
   useClient,
   useInvalidateAdmin,
   type ClientDetail,
   type ClientUser,
 } from "./lib";
+import { RecordPaymentSheet } from "./RecordPayment";
 import { InviteCard, PlanFields, planDefaults, planFieldFromApi, planSchema, toPlanPayload } from "./NewClientPage";
 
 type Tab = "properties" | "users" | "payments" | "details";
@@ -61,7 +61,7 @@ export function ClientDetailPage() {
         <PropertyLogo name={c.name} url={c.properties[0]?.logoUrl} size={56} className="rounded-xl" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-[28px] leading-tight font-semibold tracking-tight">{c.name}</h1>
+            <h1 className="font-display text-[28px] leading-tight font-bold tracking-tight">{c.name}</h1>
             <StateBadge state={c.state} />
           </div>
           <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
@@ -99,15 +99,15 @@ export function ClientDetailPage() {
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Card className="px-4 py-3">
           <p className="text-xs text-muted">Total paid</p>
-          <p className="tabular font-display text-2xl font-semibold">{rupees(c.totalPaid)}</p>
+          <p className="tabular font-display text-2xl font-bold">{rupees(c.totalPaid)}</p>
         </Card>
         <Card className="px-4 py-3">
           <p className="text-xs text-muted">Properties</p>
-          <p className="tabular font-display text-2xl font-semibold">{c.properties.length}</p>
+          <p className="tabular font-display text-2xl font-bold">{c.properties.length}</p>
         </Card>
         <Card className="col-span-2 px-4 py-3 sm:col-span-1">
           <p className="text-xs text-muted">Last payment</p>
-          <p className="font-display text-2xl font-semibold">{c.payments[0] ? formatDate(c.payments[0].paidOn) : "—"}</p>
+          <p className="font-display text-2xl font-bold">{formatDate(c.payments.find((x) => !x.voided)?.paidOn)}</p>
         </Card>
       </div>
 
@@ -120,7 +120,7 @@ export function ClientDetailPage() {
             onClick={() => setTab(t.key)}
             className={clsx(
               "-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors",
-              tab === t.key ? "border-teal-700 text-teal-800" : "border-transparent text-muted hover:text-ink",
+              tab === t.key ? "border-brand-700 text-brand-800" : "border-transparent text-muted hover:text-ink",
             )}
           >
             {t.label}
@@ -136,7 +136,7 @@ export function ClientDetailPage() {
           ))}
           <button
             onClick={() => setSheet({ kind: "addProperty" })}
-            className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line-strong py-5 text-sm font-semibold text-teal-700 hover:border-teal-400 hover:bg-teal-50"
+            className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line-strong py-5 text-sm font-semibold text-brand-700 hover:border-brand-400 hover:bg-brand-50"
           >
             <Plus className="size-4" aria-hidden /> Add another property
           </button>
@@ -218,95 +218,10 @@ function PropertyCard({ p, onAction }: { p: Property; onAction: (k: "payment" | 
   );
 }
 
-/* ---------- Record payment ---------- */
-
-const paymentSchema = z
-  .object({
-    amount: z.string().refine((s) => (toPaise(s) ?? 0) > 0, "Enter the amount received."),
-    mode: z.enum(["upi", "bank", "cash", "other"]),
-    reference: z.string().trim(),
-    paidOn: z.string().min(1, "Enter the payment date."),
-    months: z.coerce.number().int().min(1, "1 to 36 months.").max(36, "1 to 36 months."),
-    notes: z.string(),
-  })
-  .refine((v) => !(v.mode === "upi" || v.mode === "bank") || v.reference.length > 0, {
-    path: ["reference"],
-    message: "Enter the UTR / transaction reference.",
-  });
-
-function RecordPaymentSheet({ property, onClose }: { property: Property; onClose: () => void }) {
-  const invalidate = useInvalidateAdmin();
-  const s = property.subscription!;
-  const form = useForm<z.input<typeof paymentSchema>>({
-    resolver: zodResolver(paymentSchema),
-    mode: "onTouched",
-    defaultValues: { amount: String(s.amount / 100), mode: "upi", reference: "", paidOn: todayISO(), months: s.periodMonths, notes: "" },
-  });
-  const save = useMutation({
-    mutationFn: (v: z.output<typeof paymentSchema>) =>
-      adminApi(`/admin/properties/${property.id}/payments`, { method: "POST", body: { ...v, amount: toPaise(v.amount) } }),
-    onSuccess: () => {
-      invalidate();
-      onClose();
-    },
-    onError: (err) => {
-      if (err instanceof ApiError && err.fields) for (const [k, m] of Object.entries(err.fields)) form.setError(k as never, { message: m });
-    },
-  });
-  const e = form.formState.errors;
-  const mode = form.watch("mode");
-
-  return (
-    <Sheet
-      open
-      onClose={onClose}
-      title="Record payment"
-      description={`${property.name} · ${planLabel(s.plan, s.periodMonths)} ${rupees(s.amount)}`}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="pay-form" loading={save.isPending}>Record payment</Button>
-        </>
-      }
-    >
-      <form id="pay-form" noValidate className="flex flex-col gap-4" onSubmit={form.handleSubmit((v) => save.mutate(v as z.output<typeof paymentSchema>))}>
-        {save.error && !(save.error instanceof ApiError && save.error.fields) && <ErrorNote message={save.error.message} />}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Amount received" error={e.amount?.message}>
-            {(id, d) => <Input id={id} aria-describedby={d} prefix="₹" inputMode="decimal" invalid={!!e.amount} {...form.register("amount")} />}
-          </Field>
-          <Field label="Paid on" error={e.paidOn?.message}>
-            {(id, d) => <Input id={id} aria-describedby={d} type="date" max={todayISO()} invalid={!!e.paidOn} {...form.register("paidOn")} />}
-          </Field>
-        </div>
-        <Field label="Method">
-          {(id, d) => (
-            <Select id={id} aria-describedby={d} {...form.register("mode")}>
-              <option value="upi">UPI</option>
-              <option value="bank">Bank transfer (NEFT/IMPS/RTGS)</option>
-              <option value="cash">Cash</option>
-              <option value="other">Other</option>
-            </Select>
-          )}
-        </Field>
-        <Field label="UTR / reference" optional={mode === "cash" || mode === "other"} error={e.reference?.message}>
-          {(id, d) => <Input id={id} aria-describedby={d} className="font-mono" invalid={!!e.reference} {...form.register("reference")} />}
-        </Field>
-        <Field label="Extends plan by (months)" error={e.months?.message} hint="The new period continues from the current end date.">
-          {(id, d) => <Input id={id} aria-describedby={d} type="number" inputMode="numeric" invalid={!!e.months} {...form.register("months")} />}
-        </Field>
-        <Field label="Notes" optional>
-          {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} {...form.register("notes")} />}
-        </Field>
-      </form>
-    </Sheet>
-  );
-}
-
 /* ---------- Edit plan ---------- */
 
 const editPlanSchema = z.object({
-  plan: z.enum(["annual", "monthly", "custom"]),
+  plan: z.enum(["monthly", "half_yearly", "annual", "custom"]),
   amount: z.string().refine((s) => (toPaise(s) ?? -1) >= 0, "Enter the price."),
   periodMonths: z.coerce.number().int().min(1).max(36),
   graceDays: z.coerce.number().int().min(0, "0 to 60 days.").max(60, "0 to 60 days."),
@@ -362,8 +277,9 @@ function EditPlanSheet({ property, onClose }: { property: Property; onClose: () 
           <Field label="Plan">
             {(id, d) => (
               <Select id={id} aria-describedby={d} {...form.register("plan")}>
-                <option value="annual">Annual</option>
                 <option value="monthly">Monthly</option>
+                <option value="half_yearly">6 Months</option>
+                <option value="annual">1 Year</option>
                 <option value="custom">Custom</option>
               </Select>
             )}
@@ -614,7 +530,7 @@ function UsersList({ client }: { client: ClientDetail }) {
                 <span className="rounded-full bg-ready-bg px-2.5 py-0.5 text-xs font-semibold text-ready">Active</span>
               ) : (
                 <>
-                  <span className="rounded-full bg-marigold-50 px-2.5 py-0.5 text-xs font-semibold text-marigold-700">Invite pending</span>
+                  <span className="rounded-full bg-accent-50 px-2.5 py-0.5 text-xs font-semibold text-accent-700">Invite pending</span>
                   <Button size="sm" variant="secondary" icon={<Send className="size-4" />} loading={resend.isPending && resend.variables?.id === u.id} onClick={() => resend.mutate(u)}>
                     New invite link
                   </Button>
@@ -624,7 +540,7 @@ function UsersList({ client }: { client: ClientDetail }) {
           ))}
         </ul>
       </Card>
-      <p className="text-sm text-muted">The owner can add their own staff from their Guestlog settings (coming with check-in).</p>
+      <p className="text-sm text-muted">The owner can add their own staff from their Gustlog settings (coming with check-in).</p>
     </div>
   );
 }

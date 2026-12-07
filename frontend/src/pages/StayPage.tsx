@@ -1,17 +1,20 @@
+import { hotelToday } from "../lib/reservations";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { ArrowLeft, BedDouble, CalendarPlus, Check, CheckCircle2, Eye, IdCard, LogOut, MessageCircle, Phone, Plus, Trash2, Wallet } from "lucide-react";
+import { ArrowLeft, BedDouble, CalendarPlus, Check, CheckCircle2, Eye, FileText, IdCard, LogOut, MessageCircle, Phone, Plus, Trash2, Wallet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { WhatsAppSend, messageTitle } from "../components/WhatsAppSend";
 import { Button, Card, Disclosure, ErrorNote, Field, Input, Select, Sheet, Spinner, Stepper, Textarea } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { canManage, useAuth } from "../lib/auth";
-import { rupees, toPaise } from "../lib/format";
+import { clock12, rupees, toPaise } from "../lib/format";
+import { addDays, hotelDateOf, hotelDateTimeLabel, hotelInstant, nightsBetween } from "../lib/reservations";
 import { useCurrentProperty } from "../lib/property";
 import {
   COUNTRIES,
   docTypeLabel,
+  foodPlanLabel,
   formatDateTime,
   formatDay,
   formatPhone,
@@ -19,6 +22,7 @@ import {
   payModeLabel,
   useStay,
   type Bill,
+  type FoodPlan,
   type GuestDocument,
   type PayMode,
   type StayDetail,
@@ -100,7 +104,7 @@ function BillTable({ bill }: { bill: Bill }) {
           <dt>Paid</dt>
           <dd className="tabular">{rupees(bill.paid)}</dd>
         </div>
-        <div className={clsx("flex justify-between text-base font-semibold", bill.balance > 0 ? "text-danger" : bill.balance < 0 ? "text-marigold-700" : "text-ready")}>
+        <div className={clsx("flex justify-between text-base font-semibold", bill.balance > 0 ? "text-danger" : bill.balance < 0 ? "text-accent-700" : "text-ready")}>
           <dt>{bill.balance > 0 ? "Balance due" : bill.balance < 0 ? "Paid extra (refund due)" : "Settled"}</dt>
           <dd className="tabular">{rupees(Math.abs(bill.balance))}</dd>
         </div>
@@ -114,9 +118,10 @@ export function StayPage() {
   const property = useCurrentProperty();
   const pid = property.id;
   const q = useStay(pid, stayId);
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const justCheckedIn = params.get("checkedIn") === "1";
-  const [sheet, setSheet] = useState<"welcome" | "charge" | "payment" | "checkout" | "edit" | null>(null);
+  const [sheet, setSheet] = useState<"welcome" | "charge" | "payment" | "checkout" | "edit" | "billing" | null>(null);
 
   // Offer the welcome message once, right after check-in.
   const offeredWelcome = useRef(false);
@@ -131,6 +136,7 @@ export function StayPage() {
   if (q.error) return <ErrorNote message={q.error.message} onRetry={() => q.refetch()} />;
   const s = q.data!;
   const inHouse = s.status === "in_house";
+  const overdue = inHouse && new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(s.expectedCheckOutAt)) < hotelToday();
   const welcomeSent = s.messages.some((m) => m.kind === "welcome" && m.status === "sent");
 
   return (
@@ -152,20 +158,19 @@ export function StayPage() {
       )}
 
       <header className="mb-6 flex flex-wrap items-start gap-4">
-        <div className="flex size-14 shrink-0 flex-col items-center justify-center rounded-xl bg-teal-700 text-ivory">
-          <span className="text-[10px] font-semibold tracking-wide text-teal-100 uppercase">Room</span>
-          <span className="tabular font-display text-xl leading-none font-semibold">{s.roomNumber}</span>
+        <div className="tabular surface flex size-14 shrink-0 items-center justify-center font-display text-xl font-bold" aria-label={`Room ${s.roomNumber}`}>
+          {s.roomNumber}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-[26px] leading-tight font-semibold tracking-tight">{s.guestName}</h1>
+            <h1 className="font-display text-[26px] leading-tight font-bold tracking-tight">{s.guestName}</h1>
             <span
               className={clsx(
                 "rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                inHouse ? "bg-occupied-bg text-occupied" : s.status === "checked_out" ? "bg-sand text-ink-soft" : "bg-danger-bg text-danger",
+                overdue ? "bg-danger-bg text-danger" : inHouse ? "bg-occupied-bg text-occupied" : s.status === "checked_out" ? "bg-sand text-ink-soft" : "bg-danger-bg text-danger",
               )}
             >
-              {inHouse ? "In-house" : s.status === "checked_out" ? "Checked out" : "Cancelled"}
+              {overdue ? "Overdue" : inHouse ? "In-house" : s.status === "checked_out" ? "Checked out" : "Cancelled"}
             </span>
           </div>
           <p className="mt-1 text-sm text-muted">
@@ -195,7 +200,7 @@ export function StayPage() {
               <ul className="flex flex-col gap-2">
                 {s.companions.map((c) => (
                   <li key={c.id}>
-                    <Link to={`/guests/${c.id}`} className="text-sm font-medium text-teal-700 hover:underline">
+                    <Link to={`/guests/${c.id}`} className="text-sm font-medium text-ink underline-offset-2 hover:underline">
                       {c.name}
                     </Link>
                     <span className="text-sm text-muted"> · {countryName(c.nationality)}</span>
@@ -228,9 +233,17 @@ export function StayPage() {
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
             <h2 className="font-semibold">Bill</h2>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              {s.status === "checked_out" && (
+                <Button size="sm" variant="secondary" icon={<FileText className="size-4" />} onClick={() => navigate(`/stays/${s.id}/invoice`)}>
+                  {s.invoiceNumber ? `Invoice ${s.invoiceNumber}` : "Create invoice"}
+                </Button>
+              )}
               {inHouse && (
                 <>
+                  <Button size="sm" variant="ghost" icon={<FileText className="size-4" />} onClick={() => setSheet("billing")}>
+                    Billing details
+                  </Button>
                   <Button size="sm" variant="ghost" icon={<CalendarPlus className="size-4" />} onClick={() => setSheet("edit")}>
                     Extend / edit
                   </Button>
@@ -264,7 +277,7 @@ export function StayPage() {
                         {p.receivedBy && ` · ${p.receivedBy}`}
                       </span>
                     </span>
-                    <span className={clsx("tabular font-semibold", p.amount < 0 && "text-marigold-700")}>{p.amount < 0 ? `−${rupees(-p.amount)}` : rupees(p.amount)}</span>
+                    <span className={clsx("tabular font-semibold", p.amount < 0 && "text-accent-700")}>{p.amount < 0 ? `−${rupees(-p.amount)}` : rupees(p.amount)}</span>
                   </li>
                 ))}
               </ul>
@@ -276,6 +289,7 @@ export function StayPage() {
       <WhatsAppSend propertyId={pid} stayId={s.id} kind="welcome" open={sheet === "welcome"} onClose={() => setSheet(null)} />
       {sheet === "charge" && <ChargeSheet stay={s} onClose={() => setSheet(null)} />}
       {sheet === "payment" && <PaymentSheet stay={s} onClose={() => setSheet(null)} />}
+      {sheet === "billing" && <BillingSheet stay={s} onClose={() => setSheet(null)} />}
       {sheet === "edit" && <EditStaySheet stay={s} onClose={() => setSheet(null)} />}
       {sheet === "checkout" && <CheckoutSheet stay={s} onClose={() => setSheet(null)} />}
     </>
@@ -297,7 +311,7 @@ function GuestCard({ stay: s }: { stay: StayDetail }) {
           )}
         </div>
         <div className="min-w-0 text-sm">
-          <Link to={`/guests/${g.id}`} className="font-semibold text-teal-700 hover:underline">
+          <Link to={`/guests/${g.id}`} className="font-semibold text-ink underline-offset-2 hover:underline">
             {g.name}
           </Link>
           {g.phone && (
@@ -389,6 +403,8 @@ function useStayMutation<T>(stay: StayDetail, path: string, method: string, onDo
 }
 
 const QUICK_SERVICES = ["Breakfast", "Lunch", "Dinner", "Laundry", "Extra bed", "Airport pickup", "Early check-in", "Late checkout"];
+/** Early check-in and late checkout are part of the room, so they're billed at the room's GST rate. */
+const roomFee = (desc: string) => /^(early check-?in|late check-?out)$/i.test(desc.trim());
 
 function ChargeSheet({ stay, onClose }: { stay: StayDetail; onClose: () => void }) {
   const [desc, setDesc] = useState("");
@@ -404,7 +420,7 @@ function ChargeSheet({ stay, onClose }: { stay: StayDetail; onClose: () => void 
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button loading={save.isPending} onClick={() => save.mutate({ description: desc, quantity: Number(qty) || 0, unitPrice: toPaise(price) ?? 0 })}>
+          <Button loading={save.isPending} onClick={() => save.mutate({ description: desc, quantity: Number(qty) || 0, unitPrice: toPaise(price) ?? 0, kind: roomFee(desc) ? "room" : "service" })}>
             Add to bill
           </Button>
         </>
@@ -413,7 +429,7 @@ function ChargeSheet({ stay, onClose }: { stay: StayDetail; onClose: () => void 
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap gap-2">
           {QUICK_SERVICES.map((x) => (
-            <button key={x} type="button" onClick={() => setDesc(x)} className={clsx("rounded-full border px-3 py-1 text-sm", desc === x ? "border-teal-700 bg-teal-50 text-teal-800" : "border-line-strong hover:bg-sand")}>
+            <button key={x} type="button" onClick={() => setDesc(x)} className={clsx("rounded-full border px-3 py-1 text-sm", desc === x ? "border-brand-700 bg-brand-50 text-brand-800" : "border-line-strong hover:bg-sand")}>
               {x}
             </button>
           ))}
@@ -431,6 +447,73 @@ function ChargeSheet({ stay, onClose }: { stay: StayDetail; onClose: () => void 
         </div>
         {save.error && !(save.error instanceof ApiError && save.error.fields) && <ErrorNote message={save.error.message} />}
       </div>
+    </Sheet>
+  );
+}
+
+type BillingState = { foodPlan: FoodPlan; billToName: string; billToGstin: string; billToAddress: string; billToState: string };
+
+// The `?.` guards keep this screen working if the API is an older build that doesn't send billing fields yet.
+const billingFrom = (s: StayDetail): BillingState => ({
+  foodPlan: s.foodPlan ?? "EP",
+  billToName: s.billTo?.name ?? "",
+  billToGstin: s.billTo?.gstin ?? "",
+  billToAddress: s.billTo?.address ?? "",
+  billToState: s.billTo?.state ?? "",
+});
+
+/** Who the invoice is for and the meal plan. Empty company = the invoice is addressed to the guest. */
+function BillingFields({ value, onChange, errors, prefix = "" }: { value: BillingState; onChange: (v: BillingState) => void; errors: Record<string, string>; prefix?: string }) {
+  const set = (k: keyof BillingState) => (e: { target: { value: string } }) => onChange({ ...value, [k]: e.target.value });
+  const err = (k: string) => errors[prefix + k];
+  return (
+    <div className="flex flex-col gap-4">
+      <Field label="Meal plan" error={err("foodPlan")}>
+        {(id, d) => (
+          <Select id={id} aria-describedby={d} value={value.foodPlan} onChange={set("foodPlan")}>
+            {(Object.keys(foodPlanLabel) as FoodPlan[]).map((p) => (
+              <option key={p} value={p}>
+                {foodPlanLabel[p]}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      <Field label="Company name" optional error={err("billToName")} hint="Leave empty to bill the guest.">
+        {(id, d) => <Input id={id} aria-describedby={d} value={value.billToName} onChange={set("billToName")} invalid={!!err("billToName")} />}
+      </Field>
+      <Field label="Company GSTIN" optional error={err("billToGstin")}>
+        {(id, d) => <Input id={id} aria-describedby={d} className="font-mono uppercase" placeholder="29ABCDE1234F1Z5" value={value.billToGstin} onChange={set("billToGstin")} invalid={!!err("billToGstin")} />}
+      </Field>
+      <Field label="Company address" optional error={err("billToAddress")}>
+        {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} value={value.billToAddress} onChange={set("billToAddress")} invalid={!!err("billToAddress")} />}
+      </Field>
+      <Field label="State" optional error={err("billToState")}>
+        {(id, d) => <Input id={id} aria-describedby={d} value={value.billToState} onChange={set("billToState")} invalid={!!err("billToState")} />}
+      </Field>
+    </div>
+  );
+}
+
+function BillingSheet({ stay, onClose }: { stay: StayDetail; onClose: () => void }) {
+  const [v, setV] = useState<BillingState>(() => billingFrom(stay));
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const save = useStayMutation(stay, "/billing", "PUT", onClose, setErrors);
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title="Billing details"
+      description="Printed on the invoice. You can also set these at checkout."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button loading={save.isPending} onClick={() => save.mutate(v)}>Save</Button>
+        </>
+      }
+    >
+      <BillingFields value={v} onChange={setV} errors={errors} />
+      {save.error && !(save.error instanceof ApiError && save.error.fields) && <div className="mt-4"><ErrorNote message={save.error.message} /></div>}
     </Sheet>
   );
 }
@@ -510,15 +593,18 @@ function PaymentSheet({ stay, onClose }: { stay: StayDetail; onClose: () => void
 
 function EditStaySheet({ stay, onClose }: { stay: StayDetail; onClose: () => void }) {
   const property = useCurrentProperty();
-  const local = new Date(stay.expectedCheckOutAt);
-  const [date, setDate] = useState(new Date(local.getTime() - local.getTimezoneOffset() * 60_000).toISOString().slice(0, 10));
+  // Dates are India dates, whatever time zone the device is in.
+  const [date, setDate] = useState(hotelDateOf(stay.expectedCheckOutAt));
+  const nights = Math.max(1, nightsBetween(stay.arrivalDate, date));
+  // Same rules the stay was checked in under: 24-hour stays end n × 24 h after check-in.
+  const expected =
+    stay.checkoutPolicy === "24h" ? new Date(new Date(stay.checkInAt).getTime() + nights * 86_400_000).toISOString() : hotelInstant(date, property.checkOutTime);
   const [rate, setRate] = useState(String(stay.nightlyRate / 100));
   const [adults, setAdults] = useState(String(stay.adults));
   const [children, setChildren] = useState(String(stay.children));
   const [notes, setNotes] = useState(stay.notes);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const save = useStayMutation(stay, "", "PUT", onClose, setErrors);
-  const [hh, mm] = property.checkOutTime.split(":");
   return (
     <Sheet
       open
@@ -531,7 +617,7 @@ function EditStaySheet({ stay, onClose }: { stay: StayDetail; onClose: () => voi
             loading={save.isPending}
             onClick={() =>
               save.mutate({
-                expectedCheckOutAt: new Date(`${date}T${hh}:${mm}:00`).toISOString(),
+                expectedCheckOutAt: expected,
                 nightlyRate: toPaise(rate) ?? -1,
                 adults: Number(adults),
                 children: Number(children),
@@ -545,8 +631,22 @@ function EditStaySheet({ stay, onClose }: { stay: StayDetail; onClose: () => voi
       }
     >
       <div className="flex flex-col gap-4">
-        <Field label="Checkout date" error={errors.expectedCheckOutAt}>
-          {(id, d) => <Input id={id} aria-describedby={d} type="date" value={date} onChange={(e) => setDate(e.target.value)} invalid={!!errors.expectedCheckOutAt} />}
+        <Field
+          label="Checkout date"
+          error={errors.expectedCheckOutAt}
+          hint={`${nights} ${nights === 1 ? "night" : "nights"} · due out ${hotelDateTimeLabel(expected)}${stay.checkoutPolicy === "24h" ? " (24-hour checkout)" : ""}`}
+        >
+          {(id, d) => (
+            <Input
+              id={id}
+              aria-describedby={d}
+              type="date"
+              min={addDays(stay.arrivalDate, 1)}
+              value={date}
+              onChange={(e) => e.target.value && setDate(e.target.value)}
+              invalid={!!errors.expectedCheckOutAt}
+            />
+          )}
         </Field>
         <Field label="Rate per night (before GST)" error={errors.nightlyRate}>
           {(id, d) => <Input id={id} aria-describedby={d} prefix="₹" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} invalid={!!errors.nightlyRate} />}
@@ -559,6 +659,37 @@ function EditStaySheet({ stay, onClose }: { stay: StayDetail; onClose: () => voi
         {save.error && !(save.error instanceof ApiError && save.error.fields) && <ErrorNote message={save.error.message} />}
       </div>
     </Sheet>
+  );
+}
+
+/** Late checkout under a fixed checkout time: offer the usual half-day fee, at the room's GST rate. */
+function LateCheckoutNote({ stay, minutes, onAdded }: { stay: StayDetail; minutes: number; onAdded: () => void }) {
+  const property = useCurrentProperty();
+  const fee = Math.round(stay.nightlyRate / 2);
+  const already = stay.charges.some((c) => roomFee(c.description) && /late/i.test(c.description));
+  const add = useStayMutation<{ description: string; quantity: number; unitPrice: number; kind: string }>(stay, "/charges", "POST", onAdded, () => undefined);
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return (
+    <div className="rounded-lg border border-accent-200 bg-accent-50 px-3 py-2 text-sm" role="status">
+      <p>
+        <strong>Late checkout:</strong> {h > 0 ? `${h} h ` : ""}
+        {m} min past {clock12(property.checkOutTime)}.
+        {already ? " A late checkout fee is already on the bill." : " Many hotels charge half a night for this."}
+      </p>
+      {!already && (
+        <Button
+          size="sm"
+          variant="secondary"
+          className="mt-2"
+          loading={add.isPending}
+          onClick={() => add.mutate({ description: "Late checkout", quantity: 1, unitPrice: fee, kind: "room" })}
+        >
+          Add half-day fee ({rupees(fee)})
+        </Button>
+      )}
+      {add.error && <p className="mt-1 text-danger">{add.error.message}</p>}
+    </div>
   );
 }
 
@@ -576,6 +707,9 @@ function CheckoutSheet({ stay, onClose }: { stay: StayDetail; onClose: () => voi
   const [settleLater, setSettleLater] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [done, setDone] = useState(false);
+  const [billing, setBilling] = useState<BillingState>(() => billingFrom(stay));
+  const [wa, setWa] = useState(false);
+  const navigate = useNavigate();
   const save = useStayMutation(stay, "/checkout", "POST", () => setDone(true), setErrors);
 
   const bal = preview.data?.balance ?? 0;
@@ -586,7 +720,7 @@ function CheckoutSheet({ stay, onClose }: { stay: StayDetail; onClose: () => voi
   const submit = () => {
     const amt = toPaise(amount) ?? 0;
     const pay = { amount: amt, mode, reference };
-    save.mutate(bal > 0 ? { payment: settleLater ? null : pay, settleLater } : bal < 0 ? { refund: amt > 0 ? pay : null } : {});
+    save.mutate(bal > 0 ? { payment: settleLater ? null : pay, settleLater, billing } : bal < 0 ? { refund: amt > 0 ? pay : null, billing } : { billing });
   };
 
   if (done) {
@@ -595,7 +729,14 @@ function CheckoutSheet({ stay, onClose }: { stay: StayDetail; onClose: () => voi
         open
         onClose={onClose}
         title="Checked out"
-        footer={<Button onClick={onClose}>Done</Button>}
+        footer={
+          <>
+            <Button variant="secondary" onClick={onClose}>Done</Button>
+            <Button icon={<FileText className="size-4" />} onClick={() => navigate(`/stays/${stay.id}/invoice`)}>
+              View invoice
+            </Button>
+          </>
+        }
       >
         <div className="flex flex-col items-center py-6 text-center">
           <span className="mb-3 flex size-12 items-center justify-center rounded-full bg-ready-bg text-ready">
@@ -605,7 +746,11 @@ function CheckoutSheet({ stay, onClose }: { stay: StayDetail; onClose: () => voi
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
             <BedDouble className="size-4" aria-hidden /> Room {stay.roomNumber} is now set to Cleaning.
           </p>
-          <p className="mt-4 max-w-xs text-xs text-muted">Sending the GST invoice and review request on WhatsApp is coming in the next update.</p>
+          {stay.invoiceNumber && <p className="mt-4 text-sm">Invoice <strong>{stay.invoiceNumber}</strong> is ready.</p>}
+          <Button className="mt-3" variant="secondary" size="sm" icon={<MessageCircle className="size-4" />} onClick={() => setWa(true)}>
+            Send bill on WhatsApp
+          </Button>
+          <WhatsAppSend propertyId={property.id} stayId={stay.id} kind="bill" open={wa} onClose={() => setWa(false)} />
         </div>
       </Sheet>
     );
@@ -633,15 +778,20 @@ function CheckoutSheet({ stay, onClose }: { stay: StayDetail; onClose: () => voi
       ) : (
         <div className="flex flex-col gap-5">
           <p className="rounded-lg bg-sand/60 px-3 py-2 text-xs text-ink-soft">
-            Final bill for <strong>{preview.data!.nights} {preview.data!.nights === 1 ? "night" : "nights"}</strong>, checking out now.
+            Final bill for <strong>{preview.data!.nights} {preview.data!.nights === 1 ? "night" : "nights"}</strong>, checking out now
+            {stay.checkoutPolicy === "24h" ? " (24-hour checkout)" : ""}.
           </p>
+          {(preview.data!.lateCheckoutMinutes ?? 0) > 0 && <LateCheckoutNote stay={stay} minutes={preview.data!.lateCheckoutMinutes!} onAdded={() => void preview.refetch()} />}
           <BillTable bill={preview.data!} />
+          <Disclosure summary={billing.billToName ? `Billed to ${billing.billToName}` : "Bill to a company (GST invoice)"}>
+            <BillingFields value={billing} onChange={setBilling} errors={errors} prefix="billing." />
+          </Disclosure>
           {bal > 0 && (
             <div className="flex flex-col gap-4 border-t border-line pt-4">
               {!settleLater && <PaymentFields {...{ amount, setAmount, mode, setMode, reference, setReference, errors }} prefix="payment." label="Collecting now" />}
               {canManage(user?.role) || user?.role === "front_desk" ? (
                 <label className="flex items-start gap-3 text-sm">
-                  <input type="checkbox" className="mt-0.5 size-4 accent-teal-700" checked={settleLater} onChange={(e) => setSettleLater(e.target.checked)} />
+                  <input type="checkbox" className="mt-0.5 size-4 accent-brand-700" checked={settleLater} onChange={(e) => setSettleLater(e.target.checked)} />
                   <span>
                     Guest will pay later
                     <span className="block text-muted">Check out now and keep {rupees(bal)} as due. You can record the payment on this stay later.</span>
@@ -652,7 +802,7 @@ function CheckoutSheet({ stay, onClose }: { stay: StayDetail; onClose: () => voi
           )}
           {bal < 0 && (
             <div className="flex flex-col gap-3 border-t border-line pt-4">
-              <p className="text-sm text-marigold-700">The guest paid {rupees(-bal)} more than the final bill. Refund it now:</p>
+              <p className="text-sm text-accent-700">The guest paid {rupees(-bal)} more than the final bill. Refund it now:</p>
               <PaymentFields {...{ amount, setAmount, mode, setMode, reference, setReference, errors }} prefix="refund." label="Refunding" />
             </div>
           )}

@@ -1,82 +1,79 @@
 import clsx from "clsx";
-import { AlertTriangle, BarChart3, BedDouble, CalendarDays, ChevronsUpDown, Check, Clock, Home, LogOut, Settings, Users } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { AlertTriangle, Bell, ChevronDown, Check, Clock, LogOut, MapPin, MoreHorizontal, Settings, Sparkles, UserCheck } from "lucide-react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { NavLink, Outlet, useLocation, Link } from "react-router-dom";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { Logo, LogoMark } from "./brand/Logo";
-import { Button, ErrorNote, Spinner } from "./ui";
+import { Logo } from "./brand/Logo";
+import { Button, ErrorNote, Sheet, Spinner } from "./ui";
+import { ListGroup, ListRow } from "./mobile";
 import { PropertyLogo } from "./PropertyLogo";
+import { RoleAvatar } from "./RoleAvatar";
+import { useAlerts } from "../lib/alerts";
 import { roleLabel, useAuth } from "../lib/auth";
-import { initials } from "../lib/format";
-import { useProperty } from "../lib/property";
+import { menuFor } from "../lib/menu";
+import { haptic } from "../lib/native";
+import { useCurrentProperty, useProperty } from "../lib/property";
 
-const allNav: { to: string; label: string; short?: string; icon: typeof Home; end?: boolean; housekeeping: boolean; desktopOnly?: boolean }[] = [
-  { to: "/", label: "Today", icon: Home, end: true, housekeeping: true },
-  { to: "/rooms", label: "Rooms", icon: BedDouble, housekeeping: true },
-  { to: "/guests", label: "Guests", icon: Users, housekeeping: false },
-  { to: "/reservations", label: "Reservations", short: "Bookings", icon: CalendarDays, housekeeping: false },
-  { to: "/reports", label: "Reports", icon: BarChart3, housekeeping: false, desktopOnly: true },
-  { to: "/settings", label: "Settings", icon: Settings, housekeeping: false },
-];
+/** Lets any page (e.g. Home's "All" tile) open the More sheet. */
+const MoreContext = createContext<() => void>(() => {});
+export const useOpenMore = () => useContext(MoreContext);
 
-function useNav() {
-  const { user } = useAuth();
-  return user?.role === "housekeeping" ? allNav.filter((n) => n.housekeeping) : allNav;
-}
+/** Full-screen pages with their own back arrow: no bottom nav. */
+const hideNav = (path: string) => path === "/check-in" || /^\/settings\/[^/]+/.test(path);
 
 export function AppShell() {
   const { current, isLoading, error, refetch } = useProperty();
-  const nav = useNav();
-  const tabs = nav.filter((n) => !n.desktopOnly);
+  const { user } = useAuth();
+  const nav = menuFor(user?.role, "nav");
   const { pathname } = useLocation();
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => setMoreOpen(false), [pathname]);
+  const scrolled = useScrolled();
 
   return (
-    <div className="min-h-dvh lg:pl-[248px]">
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col overflow-y-auto border-r border-line bg-paper lg:flex">
-        <div className="px-5 pt-5 pb-4">
-          <Logo size={30} />
+    <MoreContext.Provider value={() => setMoreOpen(true)}>
+    <div className="min-h-dvh">
+      {/* Top bar: brand, property switcher, management quick links, account */}
+      {/* Flat at the top of the page; lifts with a soft shadow once content scrolls under it. */}
+      <header
+        className={clsx(
+          "sticky top-0 z-20 bg-paper pt-[env(safe-area-inset-top)] transition-shadow duration-200",
+          scrolled ? "shadow-[0_1px_0_rgb(36_36_36/0.06),0_6px_16px_-10px_rgb(36_36_36/0.25)]" : "shadow-[0_1px_0_rgb(36_36_36/0.06)]",
+        )}
+      >
+        <div className="mx-auto flex h-14 w-full items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6 lg:h-[72px] lg:px-9">
+          {/* On phones the hotel is the brand; Gustlog shows on wider screens, the login and the app icon. */}
+          <div className="flex shrink-0 items-center max-sm:hidden lg:flex-1">
+            <Logo size={30} />
+          </div>
+          <div className="min-w-0 flex-1 sm:max-w-64 lg:max-w-60 lg:flex-none">
+            <PropertySwitcher />
+          </div>
+          {/* Settings link for owner / manager on wider screens (Staff & team lives inside Settings) */}
+          {user && (user.role === "owner" || user.role === "manager") && (
+            <div className="hidden items-center gap-2 sm:flex sm:ml-4">
+              <NavLink
+                to="/settings"
+                className={({ isActive }) =>
+                  clsx(
+                    "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
+                    isActive ? "bg-brand-50 text-brand-700 border border-brand-200" : "text-muted hover:bg-sand hover:text-ink",
+                  )
+                }
+              >
+                <Settings className="size-3.5" aria-hidden />
+                Settings
+              </NavLink>
+            </div>
+          )}
+          <div className="flex shrink-0 items-center justify-end gap-1 sm:ml-auto lg:ml-0 lg:flex-1">
+            {current && <AlertsBell />}
+            <UserMenu />
+          </div>
         </div>
-        <div className="px-3">
-          <PropertySwitcher />
-        </div>
-        <nav className="mt-4 flex flex-1 flex-col gap-0.5 px-3" aria-label="Main">
-          {nav.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                clsx(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] font-medium transition-colors",
-                  isActive ? "bg-teal-50 text-teal-800" : "text-ink-soft hover:bg-sand hover:text-ink",
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon className={clsx("size-[18px]", isActive ? "text-teal-700" : "text-muted")} aria-hidden />
-                  {label}
-                </>
-              )}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="border-t border-line p-3">
-          <UserMenu />
-        </div>
-      </aside>
-
-      {/* Mobile top bar */}
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-paper/95 px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 backdrop-blur lg:hidden">
-        <LogoMark size={30} />
-        <div className="min-w-0 flex-1">
-          <PropertySwitcher compact />
-        </div>
-        <UserMenu compact />
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-12">
+      <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-32 sm:px-6 lg:px-10 lg:pt-10">
         {isLoading ? (
           <Spinner label="Loading your property" />
         ) : error ? (
@@ -93,38 +90,65 @@ export function AppShell() {
         )}
       </main>
 
-      {/* Mobile bottom tabs */}
-      {pathname !== "/check-in" && (
-      <nav
-        style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
-        className="fixed inset-x-0 bottom-0 z-20 grid border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden"
-        aria-label="Main"
-      >
-        {tabs.map(({ to, label, short, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              clsx(
-                "flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-semibold",
-                isActive ? "text-teal-700" : "text-muted",
-              )
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <span className={clsx("rounded-full px-4 py-1 transition-colors", isActive && "bg-teal-50")}>
-                  <Icon className="size-5" aria-hidden />
-                </span>
-                {short ?? label}
-              </>
-            )}
-          </NavLink>
-        ))}
-      </nav>
+      {/* Floating bottom navigation (all screen sizes). On phones the
+          manager-only tabs move into the More sheet so the bar stays at five. */}
+      {!hideNav(pathname) && (
+        /* Content fades out behind the floating nav instead of showing through the gap around it. */
+        <div
+          className="hide-on-keyboard no-print pointer-events-none fixed inset-x-0 bottom-0 z-10 h-[calc(max(0.75rem,env(safe-area-inset-bottom))+6rem)] bg-linear-to-t from-ivory from-45% to-transparent"
+          aria-hidden
+        />
       )}
+      {!hideNav(pathname) && (
+        <nav
+          className="hide-on-keyboard fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-[600px] rounded-2xl border border-line bg-paper px-1 shadow-[var(--shadow-float)] lg:max-w-[680px]"
+          aria-label="Main"
+        >
+          {nav.map(({ id, to, label, short, icon: Icon, end, nav: where }) => (
+            <NavLink
+              key={id}
+              to={to}
+              end={end}
+              onClick={() => haptic()}
+              className={({ isActive }) =>
+                clsx(
+                  "pressable relative flex min-w-0 flex-1 flex-col items-center gap-1 pt-3 pb-2.5 text-[11px] transition-colors",
+                  isActive ? "font-bold text-brand-700" : "font-medium text-muted hover:text-ink",
+                  where === "desktop" && "hidden lg:flex",
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-brand-700" aria-hidden />}
+                  <Icon className="size-5" strokeWidth={isActive ? 2.2 : 1.8} aria-hidden />
+                  <span className="max-w-full truncate">
+                    <span className="sm:hidden">{short ?? label}</span>
+                    <span className="max-sm:hidden">{label}</span>
+                  </span>
+                </>
+              )}
+            </NavLink>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              haptic();
+              setMoreOpen(true);
+            }}
+            className={clsx(
+              "pressable relative flex min-w-0 flex-1 flex-col items-center gap-1 pt-3 pb-2.5 text-[11px] transition-colors lg:hidden",
+              moreOpen ? "font-bold text-brand-700" : "font-medium text-muted hover:text-ink",
+            )}
+          >
+            <MoreHorizontal className="size-5" strokeWidth={1.8} aria-hidden />
+            More
+          </button>
+        </nav>
+      )}
+      <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
     </div>
+    </MoreContext.Provider>
   );
 }
 
@@ -144,30 +168,38 @@ function useClickOutside(open: boolean, close: () => void) {
   return ref;
 }
 
-function PropertySwitcher({ compact }: { compact?: boolean }) {
+function PropertySwitcher() {
   const { properties, current, select } = useProperty();
   const [open, setOpen] = useState(false);
   const ref = useClickOutside(open, () => setOpen(false));
   if (!current) return null;
   const place = [current.city, current.state].filter(Boolean).join(", ");
+  // With a single hotel there is nothing to switch to, so the name is just a label.
+  const switchable = properties.length > 1;
 
   return (
     <div ref={ref} className="relative">
       <button
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-haspopup="listbox"
+        onClick={() => switchable && setOpen((o) => !o)}
+        disabled={!switchable}
+        aria-expanded={switchable ? open : undefined}
+        aria-haspopup={switchable ? "listbox" : undefined}
         className={clsx(
-          "flex w-full items-center gap-2.5 rounded-lg text-left transition-colors hover:bg-sand",
-          compact ? "px-2 py-1" : "border border-line px-2.5 py-2",
+          "flex max-w-full items-center gap-2.5 rounded-xl px-1 py-1 text-left transition-colors disabled:cursor-default",
+          switchable && "pressable hover:bg-sand",
         )}
       >
-        <PropertyLogo name={current.name} url={current.logoUrl} size={compact ? 28 : 32} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">{current.name}</span>
-          {place && <span className="block truncate text-xs text-muted">{place}</span>}
+        <PropertyLogo name={current.name} url={current.logoUrl} size={34} />
+        <span className="min-w-0">
+          <span className="block truncate font-display text-[16px] leading-tight font-bold tracking-[-0.01em]">{current.name}</span>
+          {place && (
+            <span className="flex items-center gap-1 truncate text-xs text-muted max-lg:hidden">
+              <MapPin className="size-3 shrink-0" aria-hidden />
+              <span className="truncate">{place}</span>
+            </span>
+          )}
         </span>
-        <ChevronsUpDown className="size-4 shrink-0 text-muted" aria-hidden />
+        {switchable && <ChevronDown className={clsx("size-4 shrink-0 text-muted transition-transform", open && "rotate-180")} aria-hidden />}
       </button>
       {open && (
         <div
@@ -189,7 +221,7 @@ function PropertySwitcher({ compact }: { compact?: boolean }) {
                 <PropertyLogo name={p.name} url={p.logoUrl} size={22} />
                 <span className="truncate">{p.name}</span>
               </span>
-              {p.id === current.id && <Check className="size-4 text-teal-700" aria-hidden />}
+              {p.id === current.id && <Check className="size-4 text-brand-700" aria-hidden />}
             </button>
           ))}
         </div>
@@ -198,7 +230,85 @@ function PropertySwitcher({ compact }: { compact?: boolean }) {
   );
 }
 
-function UserMenu({ compact }: { compact?: boolean }) {
+function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { user, logout } = useAuth();
+  const items = menuFor(user?.role, "more");
+  if (!user) return null;
+  return (
+    <Sheet open={open} onClose={onClose} title="More" description={`${user.name} · ${roleLabel[user.role]}`}>
+      <div className="flex flex-col gap-4">
+        {items.length > 0 && (
+          <ListGroup>
+            {items.map((m) => (
+              <ListRow key={m.id} to={m.to} onClick={onClose} icon={m.icon} title={m.label} />
+            ))}
+          </ListGroup>
+        )}
+        <ListGroup>
+          <ListRow onClick={logout} icon={LogOut} title="Sign out" tone="danger" />
+        </ListGroup>
+      </div>
+    </Sheet>
+  );
+}
+
+/** The bell: things that need attention today, worked out on the device. */
+function AlertsBell() {
+  const property = useCurrentProperty();
+  const { user } = useAuth();
+  const alerts = useAlerts(property, user?.role);
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => setOpen(false), [pathname]);
+  const tone = { info: "bg-brand-50 text-brand-700", warn: "bg-accent-50 text-accent-700", danger: "bg-danger-bg text-danger" };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="relative flex size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-sand"
+        aria-label={alerts.length ? `${alerts.length} alerts` : "Alerts"}
+      >
+        <Bell className="size-5" aria-hidden />
+        {alerts.length > 0 && (
+          <span className="tabular absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-full bg-brand-700 px-1 text-[10px] font-bold text-white">
+            {alerts.length}
+          </span>
+        )}
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Needs attention" description={property.name}>
+        {alerts.length === 0 ? (
+          <div className="flex flex-col items-center py-10 text-center">
+            <span className="mb-3 flex size-12 items-center justify-center rounded-full bg-ready-bg text-ready">
+              <Check className="size-6" aria-hidden />
+            </span>
+            <p className="font-semibold">All clear</p>
+            <p className="mt-1 text-sm text-muted">Nothing needs your attention right now.</p>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {alerts.map((a) => (
+              <li key={a.id}>
+                <Link to={a.to} onClick={() => setOpen(false)} className="flex items-start gap-3 rounded-xl border border-line p-3.5 hover:bg-sand">
+                  <span className={clsx("flex size-9 shrink-0 items-center justify-center rounded-lg", tone[a.tone])}>
+                    <a.icon className="size-[18px]" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold">{a.title}</span>
+                    <span className="block text-[13px] text-muted">{a.body}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Sheet>
+    </>
+  );
+}
+
+function UserMenu() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const ref = useClickOutside(open, () => setOpen(false));
@@ -210,29 +320,50 @@ function UserMenu({ compact }: { compact?: boolean }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label="Account menu"
-        className={clsx("flex items-center gap-2.5 rounded-lg text-left hover:bg-sand", compact ? "p-1" : "w-full p-2")}
+        className="flex items-center gap-2.5 rounded-full p-0.5 text-left transition-colors hover:bg-sand lg:pr-3"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-marigold-100 text-xs font-bold text-marigold-700">
-          {initials(user.name)}
+        <RoleAvatar role={user.role} size="sm" quiet />
+        <span className="min-w-0 max-lg:hidden">
+          <span className="block max-w-40 truncate text-sm font-semibold">{user.name}</span>
+          <span className="block text-xs text-muted">{roleLabel[user.role]}</span>
         </span>
-        {!compact && (
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold">{user.name}</span>
-            <span className="block text-xs text-muted">{roleLabel[user.role]}</span>
-          </span>
-        )}
       </button>
       {open && (
         <div
-          className={clsx(
-            "absolute z-30 w-56 rounded-lg border border-line bg-paper p-1 shadow-[var(--shadow-pop)]",
-            compact ? "top-full right-0 mt-1" : "bottom-full left-0 mb-1",
-          )}
+          className="absolute top-full right-0 z-30 mt-2 w-56 rounded-xl border border-line bg-paper p-1 shadow-[var(--shadow-pop)]"
         >
           <div className="px-3 py-2">
             <p className="truncate text-sm font-semibold">{user.name}</p>
             <p className="truncate text-xs text-muted">{user.email}</p>
           </div>
+          <Link
+            to="/profile"
+            onClick={() => setOpen(false)}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-sand"
+          >
+            <UserCheck className="size-4" aria-hidden />
+            Staff Profile
+          </Link>
+          {(user.role === "owner" || user.role === "manager") && (
+            <>
+              <Link
+                to="/staff"
+                onClick={() => setOpen(false)}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-sand text-brand-700"
+              >
+                <UserCheck className="size-4 text-brand-700" aria-hidden />
+                Staff & Team Logins
+              </Link>
+              <Link
+                to="/settings"
+                onClick={() => setOpen(false)}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-sand"
+              >
+                <Settings className="size-4" aria-hidden />
+                Settings
+              </Link>
+            </>
+          )}
           <Button variant="ghost" size="sm" className="w-full justify-start" icon={<LogOut className="size-4" />} onClick={logout}>
             Sign out
           </Button>
@@ -242,35 +373,112 @@ function UserMenu({ compact }: { compact?: boolean }) {
   );
 }
 
-/** Warns hotel staff about their Guestlog plan: trial ending, grace period, or read-only. */
+/** Warns hotel staff about their Gustlog plan: trial ending, grace period, or read-only. */
 function BillingBanner() {
   const { current } = useProperty();
+  const { user } = useAuth();
+  // Only owners and managers can open /billing; other staff get the facts, not a dead button.
+  const manager = user?.role === "owner" || user?.role === "manager";
   const b = current?.billing;
   if (!b) return null;
   const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+  const usage = current?.entryUsage;
+  const isTrial = current?.subscription?.isTrial;
+
+  if (b.state === "trial" && !(isTrial && usage && usage.exceeded)) {
+    const urgent = b.daysLeft <= 3;
+    const tone = urgent
+      ? "border-danger/30 bg-danger-bg text-danger"
+      : b.daysLeft <= 7
+        ? "border-accent-300 bg-accent-50 text-accent-700"
+        : "border-brand-200 bg-brand-50 text-brand-700";
+    const pct = usage ? Math.min(100, Math.round((usage.total / Math.max(1, usage.limit)) * 100)) : 0;
+    const daysText = b.daysLeft === 0 ? "Ends today" : `${days(b.daysLeft)} left`;
+    return (
+      <div className="surface no-print mb-5 flex flex-col gap-3 px-3.5 py-3.5 sm:mb-6 sm:flex-row sm:items-center sm:px-5 sm:py-4" role="status">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span className={clsx("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border", tone)}>
+            {urgent ? <AlertTriangle className="size-4" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-sm text-ink">Trial version</span>
+              <span className={clsx("rounded-full px-2 py-0.5 text-xs font-semibold", tone)}>
+                {daysText}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[13px] leading-snug text-muted sm:text-sm">
+              {usage
+                ? `You're on the free trial (${usage.total} of ${usage.limit} free entries used across rooms, check-ins, and reservations).`
+                : "You're on the 30-day free trial with full access to all Gustlog features."}
+            </p>
+            {usage && (
+              <div className="mt-2 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-sand">
+                <div
+                  className={clsx("h-full rounded-full transition-all", urgent ? "bg-danger" : "bg-brand-700")}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+        {manager && (
+          <Link to="/billing" className="pressable shrink-0 self-start rounded-lg bg-ink px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-ink/90 sm:self-center">
+            See plans
+          </Link>
+        )}
+      </div>
+    );
+  }
 
   let tone = "";
   let text = "";
-  if (b.state === "expired") {
+  let showSubscribe = false;
+
+  if (isTrial && usage && usage.exceeded) {
     tone = "border-danger/30 bg-danger-bg text-danger";
-    text = "Your Guestlog plan has expired, so this property is read-only. Contact Guestlog to renew and continue checking guests in.";
+    text = `Free limit reached: ${usage.total} of ${usage.limit} entries used. Subscribe to keep adding rooms, check-ins and bookings.`;
+    showSubscribe = true;
+  } else if (b.state === "expired") {
+    tone = "border-danger/30 bg-danger-bg text-danger";
+    text = "Your free trial / Gustlog plan has expired. Subscribe to continue checking guests in.";
+    showSubscribe = true;
   } else if (b.state === "grace") {
-    tone = "border-marigold-300 bg-marigold-50 text-marigold-700";
-    text = `Your Guestlog plan ended. Renew within ${days(b.graceDaysLeft)} to avoid read-only mode.`;
-  } else if (b.state === "trial" && b.daysLeft <= 7) {
-    tone = "border-teal-200 bg-teal-50 text-teal-800";
-    text = b.daysLeft === 0 ? "Your free trial ends today." : `Your free trial ends in ${days(b.daysLeft)}.`;
+    tone = "border-accent-300 bg-accent-50 text-accent-700";
+    text = `Your Gustlog plan ended. Renew within ${days(b.graceDaysLeft)} to avoid read-only mode.`;
+    showSubscribe = true;
   } else if (b.state === "active" && b.daysLeft <= 7) {
-    tone = "border-teal-200 bg-teal-50 text-teal-800";
-    text = b.daysLeft === 0 ? "Your Guestlog plan renews today." : `Your Guestlog plan is due for renewal in ${days(b.daysLeft)}.`;
+    tone = "border-brand-200 bg-brand-50 text-brand-800";
+    text = b.daysLeft === 0 ? "Your Gustlog plan renews today." : `Your Gustlog plan is due for renewal in ${days(b.daysLeft)}.`;
+    showSubscribe = true;
   } else {
     return null;
   }
-  const Icon = b.state === "expired" || b.state === "grace" ? AlertTriangle : Clock;
+
+  const Icon = b.state === "expired" || b.state === "grace" || (isTrial && usage?.exceeded) ? AlertTriangle : Clock;
   return (
-    <div className={clsx("mb-6 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm", tone)} role="status">
-      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <span>{text}</span>
+    <div className="surface no-print mb-5 flex items-center gap-3 px-3.5 py-3 sm:mb-6 sm:px-4" role="status">
+      <span className={clsx("flex size-8 shrink-0 items-center justify-center rounded-full", tone)}>
+        <Icon className="size-4" aria-hidden />
+      </span>
+      <p className="min-w-0 flex-1 text-[13px] leading-snug text-ink-soft sm:text-sm">{text}</p>
+      {showSubscribe && manager && (
+        <Link to="/billing" className="pressable shrink-0 rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-white transition hover:bg-ink/90">
+          See plans
+        </Link>
+      )}
     </div>
   );
+}
+
+/** True once the page has scrolled away from the top. */
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 4);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  return scrolled;
 }

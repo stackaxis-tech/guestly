@@ -29,7 +29,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, box *secure.Box) http.Handler {
 	authH := &auth.Handler{DB: pool, Tokens: tokens, RefreshTTL: cfg.RefreshTTL, SecureCookies: cfg.SecureCookies}
 	propH := &property.Handler{DB: pool, Store: store, Signer: signer}
 	roomH := &room.Handler{DB: pool}
-	stayH := &stay.Handler{DB: pool, Store: store, Signer: signer, Box: box}
+	stayH := &stay.Handler{DB: pool, Store: store, Signer: signer, Box: box, AppURL: cfg.AppURL}
 	adminH := &admin.Handler{DB: pool, Tokens: tokens, Store: store, Signer: signer,
 		RefreshTTL: cfg.RefreshTTL, SecureCookies: cfg.SecureCookies, AppURL: cfg.AppURL}
 
@@ -54,9 +54,16 @@ func New(cfg config.Config, pool *pgxpool.Pool, box *secure.Box) http.Handler {
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Handle("/files/*", storage.Serve(store, signer))
 
+		// A guest's invoice link. No login: the long random token is the credential.
+		r.Method("GET", "/public/invoices/{token}", h(stayH.PublicInvoice))
+
+		// A client's subscription receipt link. Same idea: the token is the credential.
+		r.Method("GET", "/public/receipts/{token}", h(adminH.PublicReceipt))
+
 		// ---- Hotel staff ----
 		r.Route("/auth", func(r chi.Router) {
 			r.Method("POST", "/login", h(authH.Login))
+			r.Method("POST", "/register", h(authH.Register))
 			r.Method("POST", "/refresh", h(authH.Refresh))
 			r.Method("POST", "/logout", h(authH.Logout))
 		})
@@ -86,11 +93,22 @@ func New(cfg config.Config, pool *pgxpool.Pool, box *secure.Box) http.Handler {
 				r.With(managers).Method("DELETE", "/rooms/{roomID}", h(roomH.Delete))
 				r.Method("PATCH", "/rooms/{roomID}/status", h(roomH.SetStatus))
 				r.With(managers).Method("PUT", "/front-desk", h(propH.UpdateFrontDesk))
+				r.With(managers).Method("GET", "/reports", h(stayH.Report))
+
+				r.Method("GET", "/attendance", h(propH.ListAttendance))
+				r.Method("POST", "/attendance", h(propH.RecordAttendance))
+				r.Method("PUT", "/attendance/{attendanceID}", h(propH.UpdateAttendance))
+				r.Method("GET", "/staff", h(propH.ListStaff))
+				r.With(managers).Method("POST", "/staff", h(propH.CreateStaff))
+				r.With(managers).Method("PUT", "/staff/{staffID}", h(propH.UpdateStaff))
+				r.With(managers).Method("DELETE", "/staff/{staffID}", h(propH.DeleteStaff))
+				r.Method("GET", "/staff/me", h(propH.StaffProfile))
 
 				r.Group(func(r chi.Router) {
 					r.Use(desk)
 					r.Method("POST", "/uploads", h(stayH.Upload))
 					r.Method("POST", "/guests/scan-aadhaar", h(stayH.ScanAadhaar))
+					r.Method("POST", "/guests/parse-aadhaar", h(stayH.ParseAadhaar))
 					r.Method("GET", "/guests", h(stayH.SearchGuests))
 					r.Method("GET", "/guests/lookup", h(stayH.Lookup))
 					r.Method("GET", "/guests/{guestID}", h(stayH.GetGuest))
@@ -107,6 +125,10 @@ func New(cfg config.Config, pool *pgxpool.Pool, box *secure.Box) http.Handler {
 					r.Method("POST", "/stays/{stayID}/payments", h(stayH.AddPayment))
 					r.Method("GET", "/stays/{stayID}/checkout", h(stayH.CheckoutPreview))
 					r.Method("POST", "/stays/{stayID}/checkout", h(stayH.Checkout))
+					r.Method("PUT", "/stays/{stayID}/billing", h(stayH.UpdateBilling))
+					r.Method("GET", "/stays/{stayID}/invoice", h(stayH.GetInvoice))
+					r.Method("POST", "/stays/{stayID}/invoice", h(stayH.IssueInvoice))
+					r.Method("POST", "/stays/{stayID}/invoice/print", h(stayH.PrintInvoice))
 					r.With(managers).Method("POST", "/stays/{stayID}/cancel", h(stayH.Cancel))
 					r.Method("GET", "/stays/{stayID}/messages/{kind}", h(stayH.PreviewMessage))
 					r.Method("POST", "/stays/{stayID}/messages", h(stayH.LogMessage))
@@ -128,7 +150,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, box *secure.Box) http.Handler {
 			})
 		})
 
-		// ---- Guestlog platform admin ----
+		// ---- Gustlog platform admin ----
 		r.Route("/admin", func(r chi.Router) {
 			r.Route("/auth", func(r chi.Router) {
 				r.Method("POST", "/login", h(adminH.Login))
@@ -151,6 +173,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, box *secure.Box) http.Handler {
 				r.Method("PUT", "/properties/{propertyID}/subscription", h(adminH.UpdateSubscription))
 				r.Method("POST", "/properties/{propertyID}/payments", h(adminH.RecordPayment))
 				r.Method("GET", "/payments", h(adminH.ListPayments))
+				r.Method("POST", "/payments/{paymentID}/void", h(adminH.VoidPayment))
 				r.Method("GET", "/audit", h(adminH.AuditLog))
 			})
 		})

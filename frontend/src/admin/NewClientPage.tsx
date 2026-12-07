@@ -10,18 +10,19 @@ import { LogoPicker } from "../components/PropertyLogo";
 import { Button, Card, ErrorNote, Field, Input, PageHeader, Select, Textarea } from "../components/ui";
 import { ApiError } from "../lib/api";
 import { rupees, toPaise } from "../lib/format";
+import { SUBSCRIPTION_PLANS } from "../lib/property";
 import { adminApi, todayISO, useInvalidateAdmin, whatsappInviteLink } from "./lib";
 
 /* ---------- Shared plan + payment fields (also used by "Add property") ---------- */
 
-export const PLAN_PRICES = { annual: 89900, monthly: 9000 } as const;
+export const PLAN_PRICES = { monthly: 9500, half_yearly: 54000, annual: 96000 } as const;
 
 const rupeeString = (msg: string) => z.string().refine((s) => (toPaise(s) ?? -1) >= 0, msg);
 
 export const planSchema = z
   .object({
-    plan: z.enum(["annual", "monthly", "custom"]),
-    amount: rupeeString("Enter the price, like 899."),
+    plan: z.enum(["monthly", "half_yearly", "annual", "custom"]),
+    amount: rupeeString("Enter the price, like 960."),
     periodMonths: z.coerce.number().int().min(1, "1 to 36 months.").max(36, "1 to 36 months."),
     trialDays: z.coerce.number().int().min(0, "0 to 90 days.").max(90, "0 to 90 days."),
     paid: z.boolean(),
@@ -46,21 +47,22 @@ export type PlanValues = z.input<typeof planSchema>;
 
 export const planDefaults: PlanValues = {
   plan: "annual",
-  amount: "899",
+  amount: "960",
   periodMonths: 12,
   trialDays: 14,
   paid: false,
-  payAmount: "899",
+  payAmount: "960",
   payMode: "upi",
   payReference: "",
   payDate: todayISO(),
 };
 
 export function toPlanPayload(v: z.output<typeof planSchema>) {
+  const preset = SUBSCRIPTION_PLANS.find((p) => p.id === v.plan);
   return {
     plan: v.plan,
     amount: toPaise(v.amount)!,
-    periodMonths: v.plan === "custom" ? v.periodMonths : v.plan === "annual" ? 12 : 1,
+    periodMonths: v.plan === "custom" ? v.periodMonths : preset?.periodMonths ?? 1,
     trialDays: v.trialDays,
     firstPayment: v.paid
       ? { amount: toPaise(v.payAmount)!, mode: v.payMode, reference: v.payReference, paidOn: v.payDate, months: 0, notes: "" }
@@ -104,14 +106,11 @@ export function PlanFields({ form, prefix = "" }: { form: UseFormReturn<any>; pr
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Plan">
-        {(
-          [
-            ["annual", "Annual", `${rupees(PLAN_PRICES.annual)} / year`],
-            ["monthly", "Monthly", `${rupees(PLAN_PRICES.monthly)} / month`],
-            ["custom", "Custom", "Your own price & period"],
-          ] as const
-        ).map(([key, title, sub]) => (
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label="Plan">
+        {[
+          ...SUBSCRIPTION_PLANS.map((p) => [p.id, p.label, `${rupees(p.amount)} / ${p.periodLabel}`] as const),
+          ["custom", "Custom", "Your own price & period"] as const,
+        ].map(([key, title, sub]) => (
           <button
             key={key}
             type="button"
@@ -120,12 +119,12 @@ export function PlanFields({ form, prefix = "" }: { form: UseFormReturn<any>; pr
             onClick={() => choose(key)}
             className={clsx(
               "rounded-xl border-2 px-4 py-3 text-left transition-colors",
-              plan === key ? "border-teal-700 bg-teal-50" : "border-line hover:border-line-strong",
+              plan === key ? "border-brand-700 bg-brand-50" : "border-line hover:border-line-strong",
             )}
           >
             <span className="flex items-center justify-between">
               <span className="font-semibold">{title}</span>
-              {plan === key && <Check className="size-4 text-teal-700" aria-hidden />}
+              {plan === key && <Check className="size-4 text-brand-700" aria-hidden />}
             </span>
             <span className="text-sm text-muted">{sub}</span>
           </button>
@@ -147,7 +146,7 @@ export function PlanFields({ form, prefix = "" }: { form: UseFormReturn<any>; pr
       </div>
 
       <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line px-4 py-3 hover:bg-sand/50">
-        <input type="checkbox" className="mt-0.5 size-4 accent-teal-700" {...form.register(n("paid"))} />
+        <input type="checkbox" className="mt-0.5 size-4 accent-brand-700" {...form.register(n("paid"))} />
         <span>
           <span className="block text-sm font-semibold">Payment already received</span>
           <span className="block text-sm text-muted">Record it now and issue the receipt. The paid period starts after any trial.</span>
@@ -186,8 +185,8 @@ export function PlanFields({ form, prefix = "" }: { form: UseFormReturn<any>; pr
 export function InviteCard({ url, name, phone }: { url: string; name: string; phone?: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="rounded-xl border border-marigold-200 bg-marigold-50 p-4">
-      <p className="text-sm font-semibold text-marigold-700">Invite link for {name}</p>
+    <div className="rounded-xl border border-accent-200 bg-accent-50 p-4">
+      <p className="text-sm font-semibold text-accent-700">Invite link for {name}</p>
       <p className="mt-0.5 text-sm text-ink-soft">They open it to set their password. It works once and expires in 7 days.</p>
       <div className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-paper px-3 py-2">
         <code className="min-w-0 flex-1 truncate text-xs">{url}</code>
@@ -258,7 +257,7 @@ function Section({ step, title, body, children }: { step: number; title: string;
   return (
     <Card>
       <div className="flex gap-3 border-b border-line px-5 py-4">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-bold text-ivory">{step}</span>
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-ivory">{step}</span>
         <div>
           <h2 className="font-semibold">{title}</h2>
           <p className="text-sm text-muted">{body}</p>
@@ -332,7 +331,7 @@ export function NewClientPage() {
         <div className="mb-6 flex size-12 items-center justify-center rounded-full bg-ready-bg text-ready">
           <Check className="size-6" aria-hidden />
         </div>
-        <h1 className="font-display text-3xl font-semibold tracking-tight">{form.getValues("client.name")} is on Guestlog</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight">{form.getValues("client.name")} is on Gustlog</h1>
         <p className="mt-2 text-muted">Send the owner their invite so they can set a password and sign in.</p>
         {created.logoError && <div className="mt-4"><ErrorNote message={`Client created, but the logo didn't upload: ${created.logoError} You can add it from the client page.`} /></div>}
         <div className="mt-6">
@@ -365,9 +364,9 @@ export function NewClientPage() {
       <Link to="/admin/clients" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
         <ArrowLeft className="size-4" aria-hidden /> Clients
       </Link>
-      <PageHeader title="New client" description="Set up the business, their first hotel, the owner's login, and their plan." />
+      <PageHeader eyebrow="Gustlog console" title="New client" description="Set up the business, their first hotel, the owner's login, and their plan." />
       <form noValidate onSubmit={form.handleSubmit((v) => create.mutate(v as z.output<typeof schema>))} className="flex flex-col gap-5">
-        <Section step={1} title="Business" body="Who Guestlog bills. Shown on their payment receipts.">
+        <Section step={1} title="Business" body="Who Gustlog bills. Shown on their payment receipts.">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Business name" error={e.client?.name?.message} className="sm:col-span-2">
               {(id, d) => <Input id={id} aria-describedby={d} placeholder="Lakeview Stays Pvt Ltd" invalid={!!e.client?.name} {...reg("client.name")} />}
@@ -384,7 +383,7 @@ export function NewClientPage() {
             <Field label="Billing GSTIN" optional error={e.client?.billingGstin?.message}>
               {(id, d) => <Input id={id} aria-describedby={d} invalid={!!e.client?.billingGstin} {...reg("client.billingGstin")} />}
             </Field>
-            <Field label="Internal notes" optional className="sm:col-span-2" hint="Only visible to Guestlog admins.">
+            <Field label="Internal notes" optional className="sm:col-span-2" hint="Only visible to Gustlog admins.">
               {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} {...reg("client.notes")} />}
             </Field>
           </div>

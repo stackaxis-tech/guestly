@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { CalendarDays, Check, ChevronLeft, ChevronRight, LogIn, MessageCircle, Pencil, Plus, UserX, XCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { WhatsAppSend } from "../components/WhatsAppSend";
 import { Button, Card, ErrorNote, Field, Input, PageHeader, Select, Sheet, Spinner, Stepper, Textarea } from "../components/ui";
 import { api, ApiError } from "../lib/api";
@@ -28,20 +28,61 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const onDay = (r: Reservation, day: string) => r.checkIn <= day && day < r.checkOut;
 
 function shade(count: number): string {
-  if (count >= 6) return "border-teal-400 bg-teal-300";
-  if (count >= 4) return "border-teal-300 bg-teal-200";
-  if (count >= 2) return "border-teal-200 bg-teal-100";
-  if (count === 1) return "border-teal-100 bg-teal-50";
+  if (count >= 6) return "border-brand-400 bg-brand-300";
+  if (count >= 4) return "border-brand-300 bg-brand-200";
+  if (count >= 2) return "border-brand-200 bg-brand-100";
+  if (count === 1) return "border-brand-100 bg-brand-50";
   return "border-line bg-paper";
+}
+
+/** A new booking started elsewhere, e.g. a future arrival entered on the check-in page. */
+type Prefill = { checkIn: string; checkOut: string; name: string; phone: string; roomId: string; rate: string; adults: number; children: number };
+
+const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+
+function readPrefill(params: URLSearchParams, today: string): Prefill | null {
+  if (!params.get("new")) return null;
+  let checkIn = params.get("checkIn") ?? "";
+  if (!isoDate.test(checkIn) || checkIn < today) checkIn = today;
+  let checkOut = params.get("checkOut") ?? "";
+  if (!isoDate.test(checkOut) || checkOut <= checkIn) checkOut = addDays(checkIn, 1);
+  const count = (k: string, min: number) => Math.max(min, Number(params.get(k)) || min);
+  return {
+    checkIn,
+    checkOut,
+    name: params.get("name") ?? "",
+    phone: params.get("phone") ?? "",
+    roomId: params.get("room") ?? "",
+    rate: params.get("rate") ?? "",
+    adults: count("adults", 1),
+    children: count("children", 0),
+  };
 }
 
 export function ReservationsPage() {
   const property = useCurrentProperty();
   const today = hotelToday();
-  const thisMonth = () => new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, 1);
-  const [month, setMonth] = useState(thisMonth);
-  const [selected, setSelected] = useState(today);
-  const [editing, setEditing] = useState<Reservation | "new" | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [prefill] = useState(() => readPrefill(params, today));
+  const monthOf = (iso: string) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, 1);
+  const thisMonth = () => monthOf(today);
+  const dateParam = params.get("date");
+  const initialDate = (dateParam && isoDate.test(dateParam)) ? dateParam : (prefill?.checkIn ?? today);
+  const [month, setMonth] = useState(() => monthOf(initialDate));
+  const [selected, setSelected] = useState(initialDate);
+  const [editing, setEditing] = useState<Reservation | "new" | null>(prefill ? "new" : null);
+
+  const onSelectDate = (iso: string) => {
+    setSelected(iso);
+    const el = document.getElementById("selected-date-reservations");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+  // Open the prefilled form once; a reload shouldn't reopen it.
+  useEffect(() => {
+    if (params.get("new")) setParams({}, { replace: true });
+  }, [params, setParams]);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const days = useMemo(() => {
@@ -119,32 +160,32 @@ export function ReservationsPage() {
                     <button
                       key={iso}
                       type="button"
-                      onClick={() => setSelected(iso)}
+                      onClick={() => onSelectDate(iso)}
                       aria-pressed={selected === iso}
                       aria-label={`${dayLabel(iso)}, ${count} ${count === 1 ? "booking" : "bookings"}`}
                       className={clsx(
                         "relative flex aspect-square flex-col rounded-lg border p-1.5 text-left transition-colors sm:p-2 lg:aspect-[1.25]",
                         shade(count),
                         !inMonth && "opacity-45",
-                        selected === iso ? "ring-2 ring-teal-700 ring-offset-1" : "hover:border-line-strong",
+                        selected === iso ? "ring-2 ring-brand-700 ring-offset-1" : "hover:border-line-strong",
                       )}
                     >
-                      <span className={clsx("tabular text-sm font-semibold", iso === today ? "text-marigold-700" : "text-ink")}>{d.getDate()}</span>
-                      {iso === today && <span className="absolute top-2 right-2 size-1.5 rounded-full bg-marigold-400" aria-hidden />}
-                      {count > 0 && <span className="tabular mt-auto text-[11px] font-semibold text-teal-800">{count}</span>}
+                      <span className={clsx("tabular text-sm font-semibold", iso === today ? "text-accent-700" : "text-ink")}>{d.getDate()}</span>
+                      {iso === today && <span className="absolute top-2 right-2 size-1.5 rounded-full bg-accent-400" aria-hidden />}
+                      {count > 0 && <span className="tabular mt-auto text-[11px] font-semibold text-brand-800">{count}</span>}
                     </button>
                   );
                 })}
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
                 <span className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-marigold-400" aria-hidden /> Today
+                  <span className="size-2 rounded-full bg-accent-400" aria-hidden /> Today
                 </span>
                 {[
-                  ["1 booking", "bg-teal-50 border-teal-100"],
-                  ["2–3", "bg-teal-100 border-teal-200"],
-                  ["4–5", "bg-teal-200 border-teal-300"],
-                  ["6+", "bg-teal-300 border-teal-400"],
+                  ["1 booking", "bg-brand-50 border-brand-100"],
+                  ["2–3", "bg-brand-100 border-brand-200"],
+                  ["4–5", "bg-brand-200 border-brand-300"],
+                  ["6+", "bg-brand-300 border-brand-400"],
                 ].map(([label, cls]) => (
                   <span key={label} className="flex items-center gap-1.5">
                     <span className={clsx("size-3 rounded border", cls)} aria-hidden /> {label}
@@ -155,10 +196,15 @@ export function ReservationsPage() {
           )}
         </Card>
 
-        <Card className="self-start overflow-hidden">
-          <div className="flex items-center justify-between border-b border-line px-5 py-3">
-            <h2 className="font-semibold">{dayLabel(selected)}</h2>
-            <span className="text-sm text-muted">
+        <Card id="selected-date-reservations" className="self-start overflow-hidden border-brand-200 shadow-xs">
+          <div className="flex items-center justify-between border-b border-line bg-sand/40 px-5 py-3">
+            <div>
+              <h2 className="font-semibold text-ink">Reservations for {dayLabel(selected)}</h2>
+              <span className="text-xs text-muted">
+                {selected === today ? "Today" : selected > today ? "Upcoming date" : "Past date"}
+              </span>
+            </div>
+            <span className="text-sm font-semibold text-brand-800">
               {dayList.length} {dayList.length === 1 ? "booking" : "bookings"}
             </span>
           </div>
@@ -168,7 +214,7 @@ export function ReservationsPage() {
             <div className="px-5 py-8 text-center">
               <p className="text-sm text-muted">No bookings on this day.</p>
               {selected >= today && (
-                <button type="button" onClick={() => setEditing("new")} className="mt-2 text-sm font-semibold text-teal-700 hover:underline">
+                <button type="button" onClick={() => setEditing("new")} className="mt-2 text-sm font-semibold text-brand-700 hover:underline">
                   Add a booking
                 </button>
               )}
@@ -189,6 +235,7 @@ export function ReservationsPage() {
         <BookingForm
           booking={editing === "new" ? null : editing}
           initialCheckIn={selected >= today ? selected : today}
+          prefill={editing === "new" ? prefill : null}
           onClose={() => setEditing(null)}
           onSaved={(r) => {
             setEditing(null);
@@ -214,7 +261,7 @@ export function BookingRow({ r, onOpen, day }: { r: Reservation; onOpen: () => v
   const arriving = day === r.checkIn;
   return (
     <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-sand/60">
-      <span className="tabular flex size-11 shrink-0 items-center justify-center rounded-lg bg-teal-50 font-display text-lg font-semibold text-teal-800">{r.roomNumber}</span>
+      <span className="tabular flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-sand font-display text-lg font-bold text-ink">{r.roomNumber}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{r.guestName}</span>
         <span className="block truncate text-xs text-muted">
@@ -224,27 +271,40 @@ export function BookingRow({ r, onOpen, day }: { r: Reservation; onOpen: () => v
       {r.status === "checked_in" ? (
         <span className="rounded-full bg-occupied-bg px-2 py-0.5 text-xs font-semibold text-occupied">Checked in</span>
       ) : arriving ? (
-        <span className="rounded-full bg-marigold-50 px-2 py-0.5 text-xs font-semibold text-marigold-700">Arrives</span>
+        <span className="rounded-full bg-accent-50 px-2 py-0.5 text-xs font-semibold text-accent-700">Arrives</span>
       ) : null}
       <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
     </button>
   );
 }
 
-function BookingForm({ booking, initialCheckIn, onClose, onSaved }: { booking: Reservation | null; initialCheckIn: string; onClose: () => void; onSaved: (r: Reservation) => void }) {
+function BookingForm({
+  booking,
+  initialCheckIn,
+  prefill,
+  onClose,
+  onSaved,
+}: {
+  booking: Reservation | null;
+  initialCheckIn: string;
+  prefill?: Prefill | null;
+  onClose: () => void;
+  onSaved: (r: Reservation) => void;
+}) {
   const property = useCurrentProperty();
   const pid = property.id;
   const fd = property.frontDesk;
   const invalidate = useInvalidateBookings(pid);
   const today = hotelToday();
-  const [name, setName] = useState(booking?.guestName ?? "");
-  const [phone, setPhone] = useState(booking?.guestPhone ?? "");
-  const [checkIn, setCheckIn] = useState(booking?.checkIn ?? initialCheckIn);
-  const [checkOut, setCheckOut] = useState(booking?.checkOut ?? addDays(initialCheckIn, 1));
-  const [roomId, setRoomId] = useState(booking?.roomId ?? "");
-  const [rate, setRate] = useState(booking ? String(booking.nightlyRate / 100) : "");
-  const [adults, setAdults] = useState(booking?.adults ?? 1);
-  const [children, setChildren] = useState(booking?.children ?? 0);
+  const [name, setName] = useState(booking?.guestName ?? prefill?.name ?? "");
+  const [phone, setPhone] = useState(booking?.guestPhone ?? prefill?.phone ?? "");
+  const [checkIn, setCheckIn] = useState(booking?.checkIn ?? prefill?.checkIn ?? initialCheckIn);
+  const [checkOut, setCheckOut] = useState(booking?.checkOut ?? prefill?.checkOut ?? addDays(initialCheckIn, 1));
+  // A prefilled room is kept only if it's free for these dates (see the effect below).
+  const [roomId, setRoomId] = useState(booking?.roomId ?? prefill?.roomId ?? "");
+  const [rate, setRate] = useState(booking ? String(booking.nightlyRate / 100) : prefill?.rate ?? "");
+  const [adults, setAdults] = useState(booking?.adults ?? prefill?.adults ?? 1);
+  const [children, setChildren] = useState(booking?.children ?? prefill?.children ?? 0);
   const [advance, setAdvance] = useState(booking?.advanceAmount ? String(booking.advanceAmount / 100) : "");
   const [mode, setMode] = useState<PayMode>(booking?.advanceMode ?? "upi");
   const [reference, setReference] = useState(booking?.advanceReference ?? "");
@@ -402,7 +462,7 @@ function BookingForm({ booking, initialCheckIn, onClose, onSaved }: { booking: R
             <span className="text-ink-soft">
               Estimated room charge{gstPct > 0 ? ` incl. ${gstPct}% GST` : ""}
             </span>
-            <span className="tabular font-display text-lg font-semibold">{rupees(total)}</span>
+            <span className="tabular font-display text-lg font-bold">{rupees(total)}</span>
           </div>
         )}
         <div className="grid grid-cols-2 gap-3">
@@ -428,7 +488,7 @@ function BookingForm({ booking, initialCheckIn, onClose, onSaved }: { booking: R
           {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />}
         </Field>
         <label className="flex cursor-pointer items-start gap-3 text-sm">
-          <input type="checkbox" className="mt-0.5 size-4 accent-teal-700" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <input type="checkbox" className="mt-0.5 size-4 accent-brand-700" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span className="font-medium">Guest agrees to receive WhatsApp messages</span>
         </label>
         {save.error && !(save.error instanceof ApiError && save.error.fields) && <ErrorNote message={save.error.message} />}
@@ -489,8 +549,8 @@ export function BookingSheet({ id, onClose, onEdit }: { id: string; onClose: () 
       >
         <p className="text-sm text-ink-soft">Room {r.roomNumber} becomes free for these dates.</p>
         {r.advanceAmount > 0 && (
-          <p className="mt-3 rounded-lg bg-marigold-50 px-3 py-2 text-sm text-marigold-700">
-            {rupees(r.advanceAmount)} advance was received. If you're returning it, refund the guest separately; Guestlog doesn't record that refund.
+          <p className="mt-3 rounded-lg bg-accent-50 px-3 py-2 text-sm text-accent-700">
+            {rupees(r.advanceAmount)} advance was received. If you're returning it, refund the guest separately; Gustlog doesn't record that refund.
           </p>
         )}
         {cancelling && (

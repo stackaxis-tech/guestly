@@ -17,7 +17,7 @@ export type Guest = {
   createdAt: string;
 };
 
-export type DocType = "aadhaar" | "passport" | "driving_licence" | "voter_id" | "other";
+export type DocType = "aadhaar" | "passport" | "driving_licence" | "voter_id" | "pan" | "other";
 
 export type GuestDocument = {
   id: string;
@@ -47,7 +47,16 @@ export type StaySummary = {
   checkedOutAt: string | null;
   nights: number | null;
   paid: number;
+  /** Bill total and balance due in paise (an estimate while in-house). */
+  total: number;
+  balance: number;
+  /** Rules the stay was checked in under. */
+  arrivalDate: string;
+  checkoutPolicy: CheckoutPolicy;
+  lateCheckoutGrace: number;
 };
+
+export type CheckoutPolicy = "fixed" | "24h";
 
 export type BillLine = {
   description: string;
@@ -71,6 +80,8 @@ export type Bill = {
   balance: number;
   nights: number;
   estimate: boolean;
+  /** Checkout preview only: minutes past the checkout time, beyond the grace period. */
+  lateCheckoutMinutes?: number;
 };
 
 export type StayPayment = {
@@ -94,8 +105,75 @@ export type StayDetail = StaySummary & {
   charges: { id: string; description: string; quantity: number; unitPrice: number; gstRate: number; chargedOn: string }[];
   payments: StayPayment[];
   bill: Bill;
+  foodPlan: FoodPlan;
+  billTo: BillTo;
+  /** Set once the invoice exists (created automatically at checkout). */
+  invoiceNumber: string;
   messages: { kind: string; phone: string; status: "sent" | "skipped"; userName: string; createdAt: string }[];
 };
+
+export type FoodPlan = "EP" | "CP" | "MAP" | "AP";
+export const foodPlanLabel: Record<FoodPlan, string> = {
+  EP: "EP · Room only",
+  CP: "CP · With breakfast",
+  MAP: "MAP · Breakfast + one meal",
+  AP: "AP · All meals",
+};
+
+/** Who the invoice is addressed to when it isn't the guest (a company, usually). Empty name = the guest. */
+export type BillTo = { name: string; gstin: string; address: string; state: string };
+
+export type InvoiceLine = {
+  date: string;
+  description: string;
+  sac: string;
+  quantity: number;
+  unitPrice: number;
+  taxable: number;
+  gstRateBp: number;
+  cgst: number;
+  sgst: number;
+  total: number;
+};
+
+export type InvoiceDoc = {
+  title: "TAX INVOICE" | "BILL OF SUPPLY";
+  seller: { legalName: string; tradeName: string; addressLines: string[]; gstin: string; state: string; stateCode: string; phone: string; email: string };
+  billTo: { name: string; address: string; gstin: string; state: string; stateCode: string; phone: string };
+  guestName: string;
+  stay: { roomNumber: string; roomType: string; adults: number; children: number; nightlyRate: number; foodPlan: FoodPlan; checkInAt: string; checkOutAt: string; nights: number };
+  lines: InvoiceLine[];
+  taxSummary: { rateBp: number; taxable: number; cgst: number; sgst: number }[];
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  total: number;
+  totalInWords: string;
+  footer: string;
+};
+
+export type Invoice = {
+  id: string;
+  number: string;
+  issuedAt: string;
+  /** ORIGINAL or DUPLICATE: how the next print is labelled. Empty on the guest's share link. */
+  copy: "ORIGINAL" | "DUPLICATE" | "";
+  printCount: number;
+  doc: InvoiceDoc;
+  logoUrl: string;
+  payments: { mode: PayMode; amount: number; at: string }[];
+  paid: number;
+  balance: number;
+  shareUrl: string;
+};
+
+export const useInvoice = (propertyId: string, stayId: string, enabled = true) =>
+  useQuery({
+    queryKey: ["invoice", propertyId, stayId],
+    queryFn: () => api<Invoice>(`/properties/${propertyId}/stays/${stayId}/invoice`),
+    enabled,
+    retry: false,
+  });
 
 export type PayMode = "cash" | "upi" | "card" | "bank" | "other";
 export const payModeLabel: Record<PayMode, string> = { cash: "Cash", upi: "UPI", card: "Card", bank: "Bank transfer", other: "Other" };
@@ -105,11 +183,14 @@ export const docTypeLabel: Record<DocType, string> = {
   passport: "Passport",
   driving_licence: "Driving licence",
   voter_id: "Voter ID",
+  pan: "PAN card",
   other: "Other ID",
 };
 
-export const useStays = (propertyId: string, status: "in_house" | "checked_out" = "in_house") =>
-  useQuery({ queryKey: ["stays", propertyId, status], queryFn: () => api<StaySummary[]>(`/properties/${propertyId}/stays?status=${status}`) });
+export type StayStatusQuery = "in_house" | "checked_out" | "cancelled" | "today" | "today_session" | "all";
+
+export const useStays = (propertyId: string, status: StayStatusQuery = "in_house", enabled = true) =>
+  useQuery({ queryKey: ["stays", propertyId, status], queryFn: () => api<StaySummary[]>(`/properties/${propertyId}/stays?status=${status}`), enabled });
 
 export const useStay = (propertyId: string, id: string) =>
   useQuery({ queryKey: ["stay", propertyId, id], queryFn: () => api<StayDetail>(`/properties/${propertyId}/stays/${id}`) });
@@ -130,6 +211,11 @@ export function scanAadhaar(propertyId: string, file: Blob): Promise<AadhaarDeta
   const fd = new FormData();
   fd.append("file", file, "aadhaar.jpg");
   return api<AadhaarDetails>(`/properties/${propertyId}/guests/scan-aadhaar`, { method: "POST", form: fd });
+}
+
+/** Parses Aadhaar QR text decoded on the device. The server returns only the last 4 digits. */
+export function parseAadhaarText(propertyId: string, text: string): Promise<AadhaarDetails> {
+  return api<AadhaarDetails>(`/properties/${propertyId}/guests/parse-aadhaar`, { method: "POST", body: { text } });
 }
 
 /** Loads an encrypted guest image as an object URL. Caller must revoke it. */

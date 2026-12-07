@@ -11,7 +11,7 @@ import { api, ApiError } from "../lib/api";
 import { canManage, useAuth } from "../lib/auth";
 import { rupees } from "../lib/format";
 import { useCurrentProperty } from "../lib/property";
-import { manualNext, statusMeta, useRooms, useRoomTypes, useSetRoomStatus, type Room, type RoomStatus } from "../lib/rooms";
+import { manualNext, statusMeta, useRooms, useSetRoomStatus, type Room, type RoomStatus } from "../lib/rooms";
 
 type Filter = RoomStatus | "all";
 
@@ -38,7 +38,7 @@ export function RoomsPage() {
     <>
       <PageHeader
         title="Rooms"
-        description="Live availability and housekeeping across the property."
+        description="Live status of every room."
         actions={manager && <Button icon={<Plus className="size-4" />} onClick={() => setEditing("new")}>Add room</Button>}
       />
 
@@ -52,7 +52,7 @@ export function RoomsPage() {
             icon={<BedDouble className="size-6" />}
             title="No rooms yet"
             body={manager ? "Add room types (like Deluxe or Suite) in Settings, then add your rooms here." : "Ask a manager to add the property's rooms."}
-            action={manager && <Link to="/settings"><Button variant="secondary">Set up room types</Button></Link>}
+            action={manager && <Link to="/settings/room-types"><Button variant="secondary">Set up room types</Button></Link>}
           />
         </Card>
       ) : (
@@ -67,7 +67,7 @@ export function RoomsPage() {
             {byFloor.map(([floor, list]) => (
               <section key={floor} aria-labelledby={`floor-${floor}`}>
                 <div className="mb-3 flex items-baseline justify-between">
-                  <h2 id={`floor-${floor}`} className="text-sm font-semibold tracking-wide text-ink-soft uppercase">
+                  <h2 id={`floor-${floor}`} className="font-display text-[15px] font-bold text-ink">
                     {floor === 0 ? "Ground floor" : `Floor ${floor}`}
                   </h2>
                   <span className="text-xs text-muted">{list.length} rooms</span>
@@ -112,7 +112,7 @@ function Summary({ summary, filter, onFilter }: { summary: Record<string, number
       <Card className="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4">
         <div>
           <p className="text-xs font-medium text-muted">Occupancy now</p>
-          <p className="tabular mt-0.5 font-display text-3xl font-semibold">
+          <p className="tabular mt-0.5 font-display text-3xl font-bold">
             {occupancy}
             <span className="text-lg text-muted">%</span>
           </p>
@@ -128,7 +128,7 @@ function Summary({ summary, filter, onFilter }: { summary: Record<string, number
           {summary.occupied} of {summary.total} rooms · {summary.floors} floors
         </p>
       </Card>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Filter by status">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter by status">
         {chips.map((c) => (
           <button
             key={c.key}
@@ -136,12 +136,12 @@ function Summary({ summary, filter, onFilter }: { summary: Record<string, number
             aria-pressed={filter === c.key}
             className={clsx(
               "flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
-              filter === c.key ? "border-teal-700 bg-teal-700 text-ivory" : "border-line-strong bg-paper text-ink-soft hover:bg-sand",
+              filter === c.key ? "border-ink bg-ink text-white" : "border-line bg-paper text-ink-soft hover:border-line-strong hover:bg-sand",
             )}
           >
             {c.dot && <span className={clsx("size-2 rounded-full", c.dot)} aria-hidden />}
             {c.label}
-            <span className={clsx("tabular", filter === c.key ? "text-teal-100" : "text-muted")}>{c.count}</span>
+            <span className={clsx("tabular", filter === c.key ? "text-white/70" : "text-muted")}>{c.count}</span>
           </button>
         ))}
       </div>
@@ -154,16 +154,19 @@ function RoomTile({ room, onClick }: { room: Room; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="group relative overflow-hidden rounded-xl border border-line bg-paper p-3.5 text-left shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md"
+      className="pressable surface group relative min-w-0 overflow-hidden p-3.5 pl-4.5 text-left transition-colors hover:bg-sand/40"
     >
       <span className={clsx("absolute inset-y-0 left-0 w-1", m.bar)} aria-hidden />
-      <div className="flex items-start justify-between gap-2">
-        <span className="tabular font-display text-2xl font-semibold">{room.number}</span>
-        <span className={clsx("rounded-full px-2 py-0.5 text-[11px] font-semibold", m.bg, m.text)}>{m.label}</span>
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <span className="tabular font-display text-2xl leading-tight font-bold">{room.number}</span>
+        <span className={clsx("inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold", m.bg, m.text)}>
+          <span className={clsx("size-1.5 rounded-full", m.bar)} aria-hidden />
+          {m.label}
+        </span>
       </div>
       {room.reservedFor && !room.guestName ? (
         <>
-          <p className="mt-2 truncate text-[13px] font-semibold text-marigold-700">Held: {room.reservedFor}</p>
+          <p className="mt-2 truncate text-[13px] font-semibold text-accent-700">Held: {room.reservedFor}</p>
           <p className="truncate text-xs text-muted">{room.typeName}</p>
         </>
       ) : room.guestName ? (
@@ -176,8 +179,10 @@ function RoomTile({ room, onClick }: { room: Room; onClick: () => void }) {
       ) : (
         <>
           <p className="mt-2 truncate text-[13px] font-medium text-ink-soft">{room.typeName}</p>
-          <p className="truncate text-xs text-muted">
-            {room.bedType} · <span className="tabular">{rupees(room.baseRate)}</span>
+          <p className="flex min-w-0 text-xs text-muted">
+            <span className="truncate">{room.bedType}</span>
+            <span className="shrink-0 whitespace-pre"> · </span>
+            <span className="tabular shrink-0">{rupees(room.baseRate)}</span>
           </p>
         </>
       )}
@@ -240,7 +245,7 @@ function RoomSheet({
       ) : (
         <div className="mt-5">
           {room.reservedFor && user?.role !== "housekeeping" && (
-            <p className="mb-3 rounded-lg bg-marigold-50 px-3 py-2 text-sm text-marigold-700">
+            <p className="mb-3 rounded-lg bg-accent-50 px-3 py-2 text-sm text-accent-700">
               Held for <strong>{room.reservedFor}</strong> today.
             </p>
           )}
@@ -281,16 +286,19 @@ function RoomSheet({
   );
 }
 
+const ROOM_TYPES = ["Standard", "Deluxe", "Suite"] as const;
+const BED_CONFIGS = ["Single", "Double", "Queen", "King", "Twin", "King + Sofa Bed"] as const;
+
 const roomSchema = z.object({
   number: z.string().trim().min(1, "Enter a room number.").max(10, "Up to 10 characters."),
-  floor: z.coerce.number().int("Whole numbers only.").min(-2).max(200),
-  roomTypeId: z.string().min(1, "Choose a room type."),
-  notes: z.string().max(500),
+  floor: z.coerce.number().int("Whole numbers only.").min(-2, "Enter a valid floor.").max(200, "Enter a valid floor."),
+  roomType: z.string().min(1, "Select a room type."),
+  bedConfiguration: z.string().min(1, "Select a bed configuration."),
+  notes: z.string().max(500).optional().default(""),
 });
 type RoomValues = z.input<typeof roomSchema>;
 
 function RoomForm({ propertyId, room, onClose }: { propertyId: string; room: Room | "new" | null; onClose: () => void }) {
-  const types = useRoomTypes(propertyId);
   const qc = useQueryClient();
   const isNew = room === "new";
   const existing = room && room !== "new" ? room : null;
@@ -299,8 +307,20 @@ function RoomForm({ propertyId, room, onClose }: { propertyId: string; room: Roo
     resolver: zodResolver(roomSchema),
     mode: "onTouched",
     values: existing
-      ? { number: existing.number, floor: existing.floor, roomTypeId: existing.roomTypeId, notes: existing.notes }
-      : { number: "", floor: 1, roomTypeId: types.data?.[0]?.id ?? "", notes: "" },
+      ? {
+          number: existing.number,
+          floor: existing.floor,
+          roomType: existing.typeName || "Standard",
+          bedConfiguration: existing.bedType || "Double",
+          notes: existing.notes || "",
+        }
+      : {
+          number: "",
+          floor: 1,
+          roomType: "Standard",
+          bedConfiguration: "Double",
+          notes: "",
+        },
   });
 
   const save = useMutation({
@@ -311,6 +331,7 @@ function RoomForm({ propertyId, room, onClose }: { propertyId: string; room: Roo
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["rooms", propertyId] });
       qc.invalidateQueries({ queryKey: ["room-types", propertyId] });
+      qc.invalidateQueries({ queryKey: ["property", propertyId] });
       onClose();
     },
     onError: (err) => {
@@ -323,12 +344,12 @@ function RoomForm({ propertyId, room, onClose }: { propertyId: string; room: Roo
     mutationFn: () => api(`/properties/${propertyId}/rooms/${existing!.id}`, { method: "DELETE" }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["rooms", propertyId] });
+      qc.invalidateQueries({ queryKey: ["property", propertyId] });
       onClose();
     },
   });
 
   const e = form.formState.errors;
-  const noTypes = types.data && types.data.length === 0;
   const formId = "room-form";
 
   return (
@@ -336,6 +357,7 @@ function RoomForm({ propertyId, room, onClose }: { propertyId: string; room: Roo
       open={room !== null}
       onClose={onClose}
       title={isNew ? "Add a room" : `Edit room ${existing?.number ?? ""}`}
+      description="Setup room details. Rates vary by season and are entered during billing."
       footer={
         <>
           {existing && (
@@ -350,46 +372,63 @@ function RoomForm({ propertyId, room, onClose }: { propertyId: string; room: Roo
               Remove room {existing.number}
             </Button>
           )}
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form={formId} loading={save.isPending} disabled={noTypes}>
-            {isNew ? "Add room" : "Save changes"}
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} loading={save.isPending}>
+            Save
           </Button>
         </>
       }
     >
-      {noTypes ? (
-        <p className="text-sm text-muted">
-          Create a room type first in{" "}
-          <Link to="/settings" className="font-semibold text-teal-700 hover:underline" onClick={onClose}>Settings</Link>.
-        </p>
-      ) : (
-        <form id={formId} onSubmit={form.handleSubmit((v) => save.mutate(v as z.output<typeof roomSchema>))} className="flex flex-col gap-4" noValidate>
-          {(save.error && !(save.error instanceof ApiError && save.error.fields)) && <ErrorNote message={save.error.message} />}
-          {remove.error && <ErrorNote message={remove.error.message} />}
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Room number" error={e.number?.message}>
-              {(id, d) => <Input id={id} aria-describedby={d} placeholder="101" invalid={!!e.number} {...form.register("number")} />}
-            </Field>
-            <Field label="Floor" error={e.floor?.message}>
-              {(id, d) => <Input id={id} aria-describedby={d} type="number" inputMode="numeric" invalid={!!e.floor} {...form.register("floor")} />}
-            </Field>
-          </div>
-          <Field label="Room type" error={e.roomTypeId?.message}>
+      <form id={formId} onSubmit={form.handleSubmit((v) => save.mutate(v as z.output<typeof roomSchema>))} className="flex flex-col gap-4" noValidate>
+        {save.error && !(save.error instanceof ApiError && save.error.fields) && <ErrorNote message={save.error.message} />}
+        {remove.error && <ErrorNote message={remove.error.message} />}
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Room number" error={e.number?.message}>
+            {(id, d) => <Input id={id} aria-describedby={d} placeholder="e.g. 101" invalid={!!e.number} {...form.register("number")} />}
+          </Field>
+          <Field label="Floor" error={e.floor?.message}>
+            {(id, d) => <Input id={id} aria-describedby={d} type="number" inputMode="numeric" invalid={!!e.floor} {...form.register("floor")} />}
+          </Field>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Room type" error={e.roomType?.message}>
             {(id, d) => (
-              <Select id={id} aria-describedby={d} invalid={!!e.roomTypeId} {...form.register("roomTypeId")}>
-                {types.data?.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} · {t.bedType} · {rupees(t.baseRate)}
+              <Select id={id} aria-describedby={d} invalid={!!e.roomType} {...form.register("roomType")}>
+                {ROOM_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
                   </option>
                 ))}
               </Select>
             )}
           </Field>
-          <Field label="Notes" optional error={e.notes?.message}>
-            {(id, d) => <Textarea id={id} aria-describedby={d} placeholder="Sea-facing balcony, ground-floor access…" {...form.register("notes")} />}
+
+          <Field label="Bed configuration" error={e.bedConfiguration?.message}>
+            {(id, d) => (
+              <Select id={id} aria-describedby={d} invalid={!!e.bedConfiguration} {...form.register("bedConfiguration")}>
+                {BED_CONFIGS.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </Select>
+            )}
           </Field>
-        </form>
-      )}
+        </div>
+
+        <div className="rounded-lg bg-ready-bg/60 p-3 text-xs text-ready border border-ready/20">
+          <p className="font-semibold">Default status: Ready to occupy</p>
+          <p className="mt-0.5 text-ink-soft">Newly created rooms start as ready to occupy immediately.</p>
+        </div>
+
+        <Field label="Notes" optional error={e.notes?.message}>
+          {(id, d) => <Textarea id={id} aria-describedby={d} placeholder="Balcony view, corner room, ground floor access…" {...form.register("notes")} />}
+        </Field>
+      </form>
     </Sheet>
   );
 }

@@ -12,14 +12,22 @@ import { isNative } from "./lib/platform";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { PropertyProvider } from "./lib/property";
 import { AuthPage } from "./pages/AuthPage";
+import { RegisterPage } from "./pages/RegisterPage";
 import { InvitePage } from "./pages/InvitePage";
 import { ReservationsPage } from "./pages/ReservationsPage";
 import { RoomsPage } from "./pages/RoomsPage";
-import { SettingsPage } from "./pages/SettingsPage";
+import { SettingsPage, SettingsSectionPage } from "./pages/SettingsPage";
+import { PreviewPage } from "./pages/preview/Preview";
 import { CheckInPage } from "./pages/CheckInPage";
 import { GuestDetailPage, GuestsPage } from "./pages/GuestsPage";
 import { StayPage } from "./pages/StayPage";
-import { ReportsPage, TodayPage } from "./pages/TodayPage";
+import { InvoicePage, PublicInvoicePage } from "./pages/InvoicePage";
+import { PublicReceiptPage } from "./pages/ReceiptPage";
+import { ReportsPage } from "./pages/ReportsPage";
+import { TodayPage } from "./pages/TodayPage";
+import { BillingPage } from "./pages/BillingPage";
+import { StaffProfilePage } from "./pages/StaffProfilePage";
+import { StaffPage } from "./pages/StaffPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -32,13 +40,21 @@ const queryClient = new QueryClient({
 
 function Splash() {
   return (
-    <div className="flex min-h-dvh items-center justify-center" role="status" aria-label="Loading Guestlog">
+    <div className="flex min-h-dvh items-center justify-center" role="status" aria-label="Loading Gustlog">
       <LogoMark size={44} className="animate-pulse" />
     </div>
   );
 }
 
 /* ---------- Hotel staff app ---------- */
+
+function RequireRole({ roles, children }: { roles: string[]; children: React.ReactElement }) {
+  const { user } = useAuth();
+  if (!user || !roles.includes(user.role)) {
+    return <Navigate to="/" replace />;
+  }
+  return children;
+}
 
 function HotelApp() {
   const { status } = useAuth();
@@ -48,6 +64,7 @@ function HotelApp() {
     return (
       <Routes>
         <Route path="/login" element={<AuthPage />} />
+        <Route path="/register" element={<RegisterPage />} />
         <Route path="/invite/:token" element={<InvitePage />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
@@ -60,13 +77,20 @@ function HotelApp() {
         <Route element={<AppShell />}>
           <Route index element={<TodayPage />} />
           <Route path="rooms" element={<RoomsPage />} />
-          <Route path="check-in" element={<CheckInPage />} />
-          <Route path="reservations" element={<ReservationsPage />} />
-          <Route path="stays/:stayId" element={<StayPage />} />
-          <Route path="guests" element={<GuestsPage />} />
-          <Route path="guests/:guestId" element={<GuestDetailPage />} />
-          <Route path="reports" element={<ReportsPage />} />
-          <Route path="settings" element={<SettingsPage />} />
+          <Route path="check-in" element={<RequireRole roles={["owner", "manager", "front_desk"]}><CheckInPage /></RequireRole>} />
+          <Route path="reservations" element={<RequireRole roles={["owner", "manager", "front_desk"]}><ReservationsPage /></RequireRole>} />
+          <Route path="stays/:stayId" element={<RequireRole roles={["owner", "manager", "front_desk"]}><StayPage /></RequireRole>} />
+          <Route path="stays/:stayId/invoice" element={<RequireRole roles={["owner", "manager", "front_desk"]}><InvoicePage /></RequireRole>} />
+          <Route path="guests" element={<RequireRole roles={["owner", "manager", "front_desk"]}><GuestsPage /></RequireRole>} />
+          <Route path="guests/:guestId" element={<RequireRole roles={["owner", "manager", "front_desk"]}><GuestDetailPage /></RequireRole>} />
+          <Route path="reports" element={<RequireRole roles={["owner", "manager"]}><ReportsPage /></RequireRole>} />
+          <Route path="staff" element={<RequireRole roles={["owner", "manager"]}><StaffPage /></RequireRole>} />
+          <Route path="profile" element={<StaffProfilePage />} />
+          <Route path="preview/:concept?" element={<PreviewPage />} />
+          <Route path="settings" element={<RequireRole roles={["owner", "manager"]}><SettingsPage /></RequireRole>} />
+          <Route path="settings/reports" element={<RequireRole roles={["owner", "manager"]}><ReportsPage fromSettings /></RequireRole>} />
+          <Route path="settings/:section" element={<RequireRole roles={["owner", "manager"]}><SettingsSectionPage /></RequireRole>} />
+          <Route path="billing" element={<RequireRole roles={["owner", "manager"]}><BillingPage /></RequireRole>} />
         </Route>
         {/* A signed-in user opening an invite (e.g. someone else's) is sent home. */}
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -75,7 +99,7 @@ function HotelApp() {
   );
 }
 
-/* ---------- Guestlog admin console ---------- */
+/* ---------- Gustlog admin console ---------- */
 
 function AdminApp() {
   const { status } = useAdminAuth();
@@ -98,6 +122,16 @@ function AdminApp() {
 
 function Root() {
   const { pathname } = useLocation();
+  // A guest's invoice link (/i/) and a client's payment receipt link (/p/) work without signing in.
+  if (pathname.startsWith("/i/") || pathname.startsWith("/p/")) {
+    return (
+      <Routes>
+        <Route path="/i/:token" element={<PublicInvoicePage />} />
+        <Route path="/p/:token" element={<PublicReceiptPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    );
+  }
   // The super admin console is web-only.
   if (!isNative && (pathname === "/admin" || pathname.startsWith("/admin/"))) {
     return (

@@ -1,34 +1,110 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Pencil, Plus } from "lucide-react";
+import { BarChart3, BedDouble, Building2, Check, CreditCard, ImageIcon, MessageCircle, Pencil, Plus, Receipt, UserCheck, UserCircle, Users, type LucideIcon } from "lucide-react";
+import { Navigate, useParams } from "react-router-dom";
+import { ListGroup, ListRow, SearchBar, SubPageHeader } from "../components/mobile";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button, Card, ErrorNote, Field, Input, PageHeader, Select, Sheet, Spinner, Textarea } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { canManage, useAuth } from "../lib/auth";
-import { rupees, toPaise } from "../lib/format";
-import { useCurrentProperty, type Property } from "../lib/property";
+import { clock12, rupees, toPaise } from "../lib/format";
+import { planDisplayName, useCurrentProperty, type Property } from "../lib/property";
 import { LogoPicker } from "../components/PropertyLogo";
 import { PoweredBy } from "../components/PoweredBy";
 import { useRoomTypes, type RoomType } from "../lib/rooms";
 
+type SectionId = "profile" | "logo" | "front-desk" | "messages" | "room-types" | "plan";
+
+type SettingsRow = { id: string; label: string; hint: string; icon: LucideIcon; to: string; keywords?: string };
+
+const settingsGroups: { title: string; rows: SettingsRow[] }[] = [
+  {
+    title: "Property",
+    rows: [
+      { id: "profile", label: "Property profile", hint: "Name, address, GSTIN, check-in times", icon: Building2, to: "/settings/profile", keywords: "address gstin invoice prefix review" },
+      { id: "logo", label: "Logo", hint: "Shown in the app and on invoices", icon: ImageIcon, to: "/settings/logo" },
+      { id: "front-desk", label: "Front desk, GST & stay rules", hint: "Checkout rule, WhatsApp number, tax slabs", icon: Receipt, to: "/settings/front-desk", keywords: "tax gst whatsapp checkout policy late early rules" },
+    ],
+  },
+  {
+    title: "Rooms & guests",
+    rows: [
+      { id: "room-types", label: "Room types & tariffs", hint: "Rates and occupancy per room type", icon: BedDouble, to: "/settings/room-types", keywords: "price rate tariff" },
+      { id: "messages", label: "WhatsApp messages", hint: "Welcome, bill and review wording", icon: MessageCircle, to: "/settings/messages", keywords: "template sms" },
+    ],
+  },
+  {
+    title: "Team & reports",
+    rows: [
+      { id: "staff", label: "Staff & team", hint: "Logins and what each person can open", icon: Users, to: "/staff", keywords: "users team login roles" },
+      { id: "attendance", label: "Attendance", hint: "Who clocked in, and when", icon: UserCheck, to: "/settings/reports?tab=attendance", keywords: "clock in duty present" },
+      { id: "reports", label: "Reports", hint: "Revenue, GST and payments", icon: BarChart3, to: "/settings/reports", keywords: "revenue gst invoice money" },
+    ],
+  },
+  {
+    title: "Account",
+    rows: [
+      { id: "plan", label: "Gustlog plan", hint: "Your subscription and renewal date", icon: CreditCard, to: "/settings/plan", keywords: "subscription billing" },
+      { id: "profile-me", label: "My profile & attendance", hint: "Clock in, clock out, history", icon: UserCircle, to: "/profile" },
+    ],
+  },
+];
+
+const sections: Record<SectionId, { title: string; render: (readOnly: boolean) => React.ReactNode }> = {
+  profile: { title: "Property profile", render: (ro) => <PropertyForm readOnly={ro} /> },
+  logo: { title: "Logo", render: (ro) => <LogoCard readOnly={ro} /> },
+  "front-desk": { title: "Front desk, GST & stay rules", render: (ro) => <FrontDeskCard readOnly={ro} /> },
+  messages: { title: "WhatsApp messages", render: (ro) => <MessagesCard readOnly={ro} /> },
+  "room-types": { title: "Room types & tariffs", render: (ro) => <RoomTypes readOnly={ro} /> },
+  plan: { title: "Gustlog plan", render: () => <PlanCard /> },
+};
+
+/** Settings home: a searchable list; each row opens its own page. */
 export function SettingsPage() {
-  const { user } = useAuth();
-  const manager = canManage(user?.role);
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const groups = settingsGroups
+    .map((g) => ({
+      ...g,
+      rows: g.rows.filter((r) => !needle || `${r.label} ${r.hint} ${r.keywords ?? ""}`.toLowerCase().includes(needle)),
+    }))
+    .filter((g) => g.rows.length > 0);
+
   return (
-    <>
-      <PageHeader title="Settings" description="Property details used on invoices, and how your rooms are priced." />
-      <div className="flex flex-col gap-6">
-        <PlanCard />
-        <LogoCard readOnly={!manager} />
-        <FrontDeskCard readOnly={!manager} />
-        <MessagesCard readOnly={!manager} />
-        <PropertyForm readOnly={!manager} />
-        <RoomTypes readOnly={!manager} />
-        <PoweredBy className="py-2" />
-      </div>
-    </>
+    <div className="mx-auto max-w-2xl">
+      <PageHeader title="Settings" description="Property details, rooms, team and reports." />
+      <SearchBar value={q} onChange={setQ} placeholder="Search settings" className="mb-5" />
+      {groups.length === 0 ? (
+        <p className="py-10 text-center text-sm text-muted">No settings match "{q}".</p>
+      ) : (
+        <div className="flex flex-col gap-5">
+          {groups.map((g) => (
+            <ListGroup key={g.title} title={g.title}>
+              {g.rows.map((r) => (
+                <ListRow key={r.id} to={r.to} icon={r.icon} title={r.label} subtitle={r.hint} />
+              ))}
+            </ListGroup>
+          ))}
+        </div>
+      )}
+      <PoweredBy className="py-6" />
+    </div>
+  );
+}
+
+/** One settings section on its own page, with a back arrow to the list. */
+export function SettingsSectionPage() {
+  const { section } = useParams();
+  const { user } = useAuth();
+  const s = sections[section as SectionId];
+  if (!s) return <Navigate to="/settings" replace />;
+  return (
+    <div className="mx-auto max-w-2xl">
+      <SubPageHeader title={s.title} back="/settings" />
+      {s.render(!canManage(user?.role))}
+    </div>
   );
 }
 
@@ -279,18 +355,18 @@ function PlanCard() {
   const s = property.subscription;
   const b = property.billing;
   if (!s || !b) return null;
-  const plan = s.plan === "annual" ? "Annual" : s.plan === "monthly" ? "Monthly" : `Every ${s.periodMonths} months`;
+  const plan = planDisplayName(s.plan, s.periodMonths);
   const ends = new Date(s.endsOn.slice(0, 10) + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
   const label: Record<string, [string, string]> = {
-    trial: ["Free trial", "bg-teal-50 text-teal-700"],
+    trial: ["Free trial", "bg-brand-50 text-brand-700"],
     active: ["Active", "bg-ready-bg text-ready"],
-    grace: ["Renewal due", "bg-marigold-50 text-marigold-700"],
+    grace: ["Renewal due", "bg-accent-50 text-accent-700"],
     expired: ["Expired · read-only", "bg-danger-bg text-danger"],
   };
   const [text, cls] = label[b.state];
   return (
     <Card>
-      <SectionHeader title="Your Guestlog plan" body="Billed per property. To renew or change your plan, contact Guestlog." />
+      <SectionHeader title="Your Gustlog plan" body="Billed per property. To renew or change your plan, contact Gustlog." />
       <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4">
         <div>
           <p className="text-xs text-muted">Plan</p>
@@ -332,7 +408,7 @@ function LogoCard({ readOnly }: { readOnly: boolean }) {
 
   return (
     <Card>
-      <SectionHeader title="Logo" body="Shown in your Guestlog app, on invoices, and on the guest review page." />
+      <SectionHeader title="Logo" body="Shown in your Gustlog app, on invoices, and on the guest review page." />
       <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-5">
         {readOnly ? (
           <p className="text-sm text-muted">Only owners and managers can change the logo.</p>
@@ -357,6 +433,8 @@ function LogoCard({ readOnly }: { readOnly: boolean }) {
   );
 }
 
+const graceText = (m: number) => (m === 0 ? "a minute" : m < 60 ? `${m} minutes` : m === 60 ? "an hour" : `${m / 60} hours`);
+
 function FrontDeskCard({ readOnly }: { readOnly: boolean }) {
   const property = useCurrentProperty();
   const qc = useQueryClient();
@@ -378,6 +456,11 @@ function FrontDeskCard({ readOnly }: { readOnly: boolean }) {
           roomGstLow: Number(v.roomGstLow),
           roomGstHigh: Number(v.roomGstHigh),
           serviceGstRate: Number(v.serviceGstRate),
+          legalName: v.legalName,
+          invoiceFooter: v.invoiceFooter,
+          checkoutPolicy: v.checkoutPolicy,
+          earlyArrivalCutoff: v.earlyArrivalCutoff,
+          lateCheckoutGrace: Number(v.lateCheckoutGrace),
         },
       }),
     onSuccess: () => {
@@ -389,8 +472,11 @@ function FrontDeskCard({ readOnly }: { readOnly: boolean }) {
     onError: (err) => err instanceof ApiError && err.fields && setErrors(err.fields),
   });
   const set = (k: string) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
-  const rateSelect = (k: "roomGstLow" | "roomGstHigh" | "serviceGstRate", label: string) => (
-    <Field label={label} error={errors[k]}>
+  // Say the slabs in rupees so nobody has to decode "≤" and ">".
+  const limitPaise = toPaise(v.threshold);
+  const limit = limitPaise !== null ? rupees(limitPaise) : "the limit";
+  const rateSelect = (k: "roomGstLow" | "roomGstHigh" | "serviceGstRate", label: string, hint?: string) => (
+    <Field label={label} error={errors[k]} hint={hint}>
       {(id, d) => (
         <Select id={id} aria-describedby={d} disabled={readOnly || !v.gstRegistered} value={String(v[k])} onChange={(e) => setV({ ...v, [k]: Number(e.target.value) })}>
           {[0, 5, 12, 18, 28].map((r) => (
@@ -424,21 +510,95 @@ function FrontDeskCard({ readOnly }: { readOnly: boolean }) {
         <Field label="Wi-Fi password" optional>
           {(id, d) => <Input id={id} aria-describedby={d} disabled={readOnly} value={v.wifiPassword} onChange={set("wifiPassword")} />}
         </Field>
+        <div className="flex flex-col gap-4 rounded-lg border border-line px-4 py-4 sm:col-span-2">
+          <div>
+            <p className="text-sm font-semibold">Check-in & checkout rules</p>
+            <p className="text-sm text-muted">How nights are counted on bills. Guests already in-house keep the rules they checked in under.</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Checkout rule" error={errors.checkoutPolicy}>
+              {(id, d) => (
+                <Select id={id} aria-describedby={d} disabled={readOnly} value={v.checkoutPolicy} onChange={(e) => setV({ ...v, checkoutPolicy: e.target.value as "fixed" | "24h" })}>
+                  <option value="fixed">Fixed time ({clock12(property.checkOutTime)})</option>
+                  <option value="24h">24 hours from check-in</option>
+                </Select>
+              )}
+            </Field>
+            {v.checkoutPolicy === "fixed" && (
+              <Field label="Night arrivals before" error={errors.earlyArrivalCutoff} hint="Count as the previous night">
+                {(id, d) => (
+                  <Select id={id} aria-describedby={d} disabled={readOnly} value={v.earlyArrivalCutoff} onChange={set("earlyArrivalCutoff")}>
+                    <option value="00:00">Off</option>
+                    {["04:00", "05:00", "06:00", "07:00", "08:00"].map((t) => (
+                      <option key={t} value={t}>
+                        {clock12(t)}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            )}
+            <Field label={v.checkoutPolicy === "fixed" ? "Late checkout after" : "Grace before next night"} error={errors.lateCheckoutGrace}>
+              {(id, d) => (
+                <Select id={id} aria-describedby={d} disabled={readOnly} value={String(v.lateCheckoutGrace)} onChange={(e) => setV({ ...v, lateCheckoutGrace: Number(e.target.value) })}>
+                  {[0, 30, 60, 90, 120, 180].map((m) => (
+                    <option key={m} value={m}>
+                      {m === 0 ? "No grace" : m < 60 ? `${m} min` : `${m / 60} hour${m === 60 ? "" : "s"}`}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </div>
+          <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800" role="status">
+            {v.checkoutPolicy === "fixed" ? (
+              <>
+                Guests check in from <strong>{clock12(property.checkInTime)}</strong> and leave by <strong>{clock12(property.checkOutTime)}</strong>; one night per date.
+                {v.earlyArrivalCutoff !== "00:00" && (
+                  <> A walk-in before {clock12(v.earlyArrivalCutoff)} is billed from the previous night (e.g. arriving 2 AM on the 18th, the night of the 17th).</>
+                )}{" "}
+                Leaving more than {graceText(v.lateCheckoutGrace)} after {clock12(property.checkOutTime)} shows as a late checkout, with an option to add a half-day charge.
+              </>
+            ) : (
+              <>
+                One night per 24 hours from the check-in time: in at 7:40 PM, due out 7:40 PM. Staying more than {graceText(v.lateCheckoutGrace)} past that adds another night.
+              </>
+            )}
+          </p>
+        </div>
         <label className="flex items-start gap-3 rounded-lg border border-line px-4 py-3 sm:col-span-2">
-          <input type="checkbox" className="mt-0.5 size-4 accent-teal-700" disabled={readOnly} checked={v.gstRegistered} onChange={(e) => setV({ ...v, gstRegistered: e.target.checked })} />
+          <input type="checkbox" className="mt-0.5 size-4 accent-brand-700" disabled={readOnly} checked={v.gstRegistered} onChange={(e) => setV({ ...v, gstRegistered: e.target.checked })} />
           <span className="text-sm">
             <span className="font-semibold">GST registered: charge GST on bills</span>
             <span className="block text-muted">Room GST depends on the nightly rate. Confirm the rates with your CA.</span>
           </span>
         </label>
-        <Field label="Room rate threshold (per night)" error={errors.roomGstThreshold} hint="Rooms up to this rate use the lower GST.">
+        <Field label="Room rate limit for GST (per night)" error={errors.roomGstThreshold} hint="The nightly room rate where the higher GST starts." className="sm:col-span-2">
           {(id, d) => <Input id={id} aria-describedby={d} prefix="₹" inputMode="decimal" disabled={readOnly || !v.gstRegistered} value={v.threshold} onChange={set("threshold")} />}
         </Field>
-        <div className="grid grid-cols-3 gap-3">
-          {rateSelect("roomGstLow", "Room ≤")}
-          {rateSelect("roomGstHigh", "Room >")}
-          {rateSelect("serviceGstRate", "Services")}
+        <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
+          {rateSelect("roomGstLow", `GST on rooms up to ${limit}`, `Rate of ${limit} or less per night`)}
+          {rateSelect("roomGstHigh", `GST on rooms above ${limit}`, `Rate more than ${limit} per night`)}
+          {rateSelect("serviceGstRate", "GST on other charges", "Food, laundry, extra bed…")}
         </div>
+        {v.gstRegistered && limitPaise !== null && (
+          <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800 sm:col-span-2" role="status">
+            A room at <strong>{limit}</strong> or less per night is billed <strong>{v.roomGstLow}% GST</strong>. A room above {limit} is billed{" "}
+            <strong>{v.roomGstHigh}% GST</strong>. Other charges are billed <strong>{v.serviceGstRate}% GST</strong>.
+          </p>
+        )}
+      </div>
+      <div className="grid gap-4 border-t border-line px-5 py-5">
+        <div>
+          <h3 className="text-sm font-semibold">Invoice</h3>
+          <p className="text-sm text-muted">Printed on every guest invoice, next to your logo and GSTIN.</p>
+        </div>
+        <Field label="Name registered under GST" optional error={errors.legalName} hint="Leave empty to use the property name.">
+          {(id, d) => <Input id={id} aria-describedby={d} disabled={readOnly} value={v.legalName} onChange={set("legalName")} invalid={!!errors.legalName} />}
+        </Field>
+        <Field label="Footer note" optional error={errors.invoiceFooter} hint="Terms or a thank-you line at the bottom of the invoice.">
+          {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} disabled={readOnly} value={v.invoiceFooter} onChange={set("invoiceFooter")} invalid={!!errors.invoiceFooter} />}
+        </Field>
       </div>
       {!readOnly && (
         <div className="flex items-center justify-end gap-3 border-t border-line px-5 py-4">
@@ -556,7 +716,7 @@ function TemplateSheet({ tpl, vars, propertyId, onClose, onSaved }: { tpl: Tpl; 
     >
       <div className="flex flex-col gap-4">
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" className="size-4 accent-teal-700" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+          <input type="checkbox" className="size-4 accent-brand-700" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
           Offer this message to staff
         </label>
         <Field label="Message" error={error}>
