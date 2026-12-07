@@ -283,7 +283,7 @@ type ownerInput struct {
 
 // planInput sets up a new property's subscription: a trial, a first payment, or both.
 type planInput struct {
-	Plan         string          `json:"plan"` // monthly | annual | custom
+	Plan         string          `json:"plan"` // monthly | half_yearly | annual | custom
 	Amount       int64           `json:"amount"`
 	PeriodMonths int             `json:"periodMonths"`
 	TrialDays    int             `json:"trialDays"`
@@ -291,19 +291,26 @@ type planInput struct {
 	FirstPayment *paymentDetails `json:"firstPayment"`
 }
 
-func (in *planInput) normalize(f map[string]string, prefix string) {
-	switch in.Plan {
+// normalizePlan validates the plan kind and sets the canonical periodMonths for fixed plans.
+func normalizePlan(plan string, periodMonths *int, f map[string]string, prefix string) {
+	switch plan {
 	case "monthly":
-		in.PeriodMonths = 1
+		*periodMonths = 1
+	case "half_yearly":
+		*periodMonths = 6
 	case "annual":
-		in.PeriodMonths = 12
+		*periodMonths = 12
 	case "custom":
-		if in.PeriodMonths < 1 || in.PeriodMonths > 36 {
+		if *periodMonths < 1 || *periodMonths > 36 {
 			f[prefix+"periodMonths"] = "Choose a period between 1 and 36 months."
 		}
 	default:
 		f[prefix+"plan"] = "Choose a plan."
 	}
+}
+
+func (in *planInput) normalize(f map[string]string, prefix string) {
+	normalizePlan(in.Plan, &in.PeriodMonths, f, prefix)
 	if in.Amount < 0 {
 		f[prefix+"amount"] = "Amount can't be negative."
 	}

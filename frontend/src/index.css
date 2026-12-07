@@ -206,13 +206,17 @@ button,
     display: none !important;
   }
   body {
-    background: #fff;
+    background: #fff !important;
   }
   main {
     padding: 0 !important;
     max-width: none !important;
   }
   .invoice {
-    break-inside: avoid-page;
+    box-shadow: none !important;
+  }
+  .invoice tr,
+  .invoice footer {
+    break-inside: avoid;
   }
 }

@@ -242,18 +242,7 @@ func (h *Handler) UpdateSubscription(w http.ResponseWriter, r *http.Request) err
 		return err
 	}
 	f := map[string]string{}
-	switch in.Plan {
-	case "monthly":
-		in.PeriodMonths = 1
-	case "annual":
-		in.PeriodMonths = 12
-	case "custom":
-		if in.PeriodMonths < 1 || in.PeriodMonths > 36 {
-			f["periodMonths"] = "Choose a period between 1 and 36 months."
-		}
-	default:
-		f["plan"] = "Choose a plan."
-	}
+	normalizePlan(in.Plan, &in.PeriodMonths, f, "")
 	if in.Amount < 0 {
 		f["amount"] = "Amount can't be negative."
 	}

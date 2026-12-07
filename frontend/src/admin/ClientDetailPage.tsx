@@ -221,7 +221,7 @@ function PropertyCard({ p, onAction }: { p: Property; onAction: (k: "payment" | 
 /* ---------- Edit plan ---------- */
 
 const editPlanSchema = z.object({
-  plan: z.enum(["annual", "monthly", "custom"]),
+  plan: z.enum(["monthly", "half_yearly", "annual", "custom"]),
   amount: z.string().refine((s) => (toPaise(s) ?? -1) >= 0, "Enter the price."),
   periodMonths: z.coerce.number().int().min(1).max(36),
   graceDays: z.coerce.number().int().min(0, "0 to 60 days.").max(60, "0 to 60 days."),
@@ -277,8 +277,9 @@ function EditPlanSheet({ property, onClose }: { property: Property; onClose: () 
           <Field label="Plan">
             {(id, d) => (
               <Select id={id} aria-describedby={d} {...form.register("plan")}>
-                <option value="annual">Annual</option>
                 <option value="monthly">Monthly</option>
+                <option value="half_yearly">6 Months</option>
+                <option value="annual">1 Year</option>
                 <option value="custom">Custom</option>
               </Select>
             )}

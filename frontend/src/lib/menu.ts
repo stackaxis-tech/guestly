@@ -55,7 +55,7 @@ export const menu: MenuItem[] = [
   { id: "rooms", label: "Rooms", icon: BedDouble, to: "/rooms", roles: ALL, nav: "always", quick: true, badge: (c) => c.cleaning },
   { id: "reservations", label: "Reservations", short: "Bookings", icon: CalendarDays, to: "/reservations", roles: DESK, nav: "always" },
   { id: "guests", label: "Guests", icon: Users, to: "/guests", roles: DESK, nav: "always", quick: true },
-  { id: "reports", label: "Reports", icon: BarChart3, to: "/reports", roles: MANAGERS, nav: "desktop", quick: true, more: true },
+  { id: "reports", label: "Reports", icon: BarChart3, to: "/settings/reports", roles: MANAGERS },
   { id: "staff", label: "Staff", icon: UserCheck, to: "/staff", roles: MANAGERS, nav: "desktop", quick: true, more: true },
   { id: "profile", label: "My profile", short: "Profile", icon: UserCircle, to: "/profile", roles: ALL, quick: true, more: true },
   { id: "settings", label: "Settings", icon: Settings, to: "/settings", roles: MANAGERS, more: true },

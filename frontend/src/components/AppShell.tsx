@@ -95,7 +95,7 @@ export function AppShell() {
       {!hideNav(pathname) && (
         /* Content fades out behind the floating nav instead of showing through the gap around it. */
         <div
-          className="hide-on-keyboard pointer-events-none fixed inset-x-0 bottom-0 z-10 h-[calc(max(0.75rem,env(safe-area-inset-bottom))+6rem)] bg-linear-to-t from-ivory from-45% to-transparent"
+          className="hide-on-keyboard no-print pointer-events-none fixed inset-x-0 bottom-0 z-10 h-[calc(max(0.75rem,env(safe-area-inset-bottom))+6rem)] bg-linear-to-t from-ivory from-45% to-transparent"
           aria-hidden
         />
       )}
@@ -395,7 +395,7 @@ function BillingBanner() {
     const pct = usage ? Math.min(100, Math.round((usage.total / Math.max(1, usage.limit)) * 100)) : 0;
     const daysText = b.daysLeft === 0 ? "Ends today" : `${days(b.daysLeft)} left`;
     return (
-      <div className="surface mb-5 flex flex-col gap-3 px-3.5 py-3.5 sm:mb-6 sm:flex-row sm:items-center sm:px-5 sm:py-4" role="status">
+      <div className="surface no-print mb-5 flex flex-col gap-3 px-3.5 py-3.5 sm:mb-6 sm:flex-row sm:items-center sm:px-5 sm:py-4" role="status">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <span className={clsx("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border", tone)}>
             {urgent ? <AlertTriangle className="size-4" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
@@ -457,7 +457,7 @@ function BillingBanner() {
 
   const Icon = b.state === "expired" || b.state === "grace" || (isTrial && usage?.exceeded) ? AlertTriangle : Clock;
   return (
-    <div className="surface mb-5 flex items-center gap-3 px-3.5 py-3 sm:mb-6 sm:px-4" role="status">
+    <div className="surface no-print mb-5 flex items-center gap-3 px-3.5 py-3 sm:mb-6 sm:px-4" role="status">
       <span className={clsx("flex size-8 shrink-0 items-center justify-center rounded-full", tone)}>
         <Icon className="size-4" aria-hidden />
       </span>

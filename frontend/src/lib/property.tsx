@@ -2,6 +2,26 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
 
+export type SubscriptionPlanId = "monthly" | "half_yearly" | "annual" | "custom";
+
+export const SUBSCRIPTION_PLANS = [
+  { id: "monthly", label: "Monthly", periodLabel: "month", periodMonths: 1, amount: 9500, note: "Flexible monthly billing" },
+  { id: "half_yearly", label: "6 Months", periodLabel: "6 months", periodMonths: 6, amount: 54000, note: "₹90 / month · Save ₹30" },
+  { id: "annual", label: "1 Year", periodLabel: "year", periodMonths: 12, amount: 96000, note: "₹80 / month · Best value" },
+] as const;
+
+export function planDisplayName(plan: string, months: number): string {
+  const match = SUBSCRIPTION_PLANS.find((p) => p.id === plan);
+  if (match) return match.label;
+  return months === 1 ? "Monthly" : `Every ${months} months`;
+}
+
+export function planPeriodUnit(plan: string, months: number): string {
+  const match = SUBSCRIPTION_PLANS.find((p) => p.id === plan);
+  if (match) return match.periodLabel;
+  return months === 1 ? "month" : `${months} months`;
+}
+
 export type Property = {
   id: string;
   name: string;
@@ -36,7 +56,7 @@ export type Property = {
   };
   subscription?: {
     id: string;
-    plan: "monthly" | "annual" | "custom";
+    plan: SubscriptionPlanId;
     amount: number;
     periodMonths: number;
     isTrial: boolean;

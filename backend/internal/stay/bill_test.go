@@ -260,6 +260,12 @@ func TestBuildInvoiceDoc(t *testing.T) {
 	if got := buildInvoiceDoc(d, prop); got.Title != "BILL OF SUPPLY" || got.Seller.GSTIN != "" {
 		t.Errorf("unregistered = %+v", got.Seller)
 	}
+	// Empty property address and zero tax still produce non-nil JSON arrays.
+	noAddr := buildInvoiceDoc(d, property.Property{Name: "Basic Stay"})
+	if noAddr.Seller.AddressLines == nil || noAddr.TaxSummary == nil || noAddr.Lines == nil {
+		t.Errorf("expected non-nil slices in invoice doc, got addr=%v tax=%v lines=%v",
+			noAddr.Seller.AddressLines, noAddr.TaxSummary, noAddr.Lines)
+	}
 }
 
 func TestStayRules(t *testing.T) {

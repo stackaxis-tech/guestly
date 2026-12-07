@@ -10,18 +10,19 @@ import { LogoPicker } from "../components/PropertyLogo";
 import { Button, Card, ErrorNote, Field, Input, PageHeader, Select, Textarea } from "../components/ui";
 import { ApiError } from "../lib/api";
 import { rupees, toPaise } from "../lib/format";
+import { SUBSCRIPTION_PLANS } from "../lib/property";
 import { adminApi, todayISO, useInvalidateAdmin, whatsappInviteLink } from "./lib";
 
 /* ---------- Shared plan + payment fields (also used by "Add property") ---------- */
 
-export const PLAN_PRICES = { annual: 89900, monthly: 9000 } as const;
+export const PLAN_PRICES = { monthly: 9500, half_yearly: 54000, annual: 96000 } as const;
 
 const rupeeString = (msg: string) => z.string().refine((s) => (toPaise(s) ?? -1) >= 0, msg);
 
 export const planSchema = z
   .object({
-    plan: z.enum(["annual", "monthly", "custom"]),
-    amount: rupeeString("Enter the price, like 899."),
+    plan: z.enum(["monthly", "half_yearly", "annual", "custom"]),
+    amount: rupeeString("Enter the price, like 960."),
     periodMonths: z.coerce.number().int().min(1, "1 to 36 months.").max(36, "1 to 36 months."),
     trialDays: z.coerce.number().int().min(0, "0 to 90 days.").max(90, "0 to 90 days."),
     paid: z.boolean(),
@@ -46,21 +47,22 @@ export type PlanValues = z.input<typeof planSchema>;
 
 export const planDefaults: PlanValues = {
   plan: "annual",
-  amount: "899",
+  amount: "960",
   periodMonths: 12,
   trialDays: 14,
   paid: false,
-  payAmount: "899",
+  payAmount: "960",
   payMode: "upi",
   payReference: "",
   payDate: todayISO(),
 };
 
 export function toPlanPayload(v: z.output<typeof planSchema>) {
+  const preset = SUBSCRIPTION_PLANS.find((p) => p.id === v.plan);
   return {
     plan: v.plan,
     amount: toPaise(v.amount)!,
-    periodMonths: v.plan === "custom" ? v.periodMonths : v.plan === "annual" ? 12 : 1,
+    periodMonths: v.plan === "custom" ? v.periodMonths : preset?.periodMonths ?? 1,
     trialDays: v.trialDays,
     firstPayment: v.paid
       ? { amount: toPaise(v.payAmount)!, mode: v.payMode, reference: v.payReference, paidOn: v.payDate, months: 0, notes: "" }
@@ -104,14 +106,11 @@ export function PlanFields({ form, prefix = "" }: { form: UseFormReturn<any>; pr
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Plan">
-        {(
-          [
-            ["annual", "Annual", `${rupees(PLAN_PRICES.annual)} / year`],
-            ["monthly", "Monthly", `${rupees(PLAN_PRICES.monthly)} / month`],
-            ["custom", "Custom", "Your own price & period"],
-          ] as const
-        ).map(([key, title, sub]) => (
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label="Plan">
+        {[
+          ...SUBSCRIPTION_PLANS.map((p) => [p.id, p.label, `${rupees(p.amount)} / ${p.periodLabel}`] as const),
+          ["custom", "Custom", "Your own price & period"] as const,
+        ].map(([key, title, sub]) => (
           <button
             key={key}
             type="button"

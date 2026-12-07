@@ -36,6 +36,10 @@ export function InvoicePage() {
       qc.setQueryData(key, { ...d, copy: "DUPLICATE" });
       setTimeout(() => window.print(), 100);
     },
+    onError: () => {
+      // Allow printing even if recording the print count fails (e.g. read-only plan).
+      setTimeout(() => window.print(), 50);
+    },
   });
   useEffect(() => {
     if (!copied) return;

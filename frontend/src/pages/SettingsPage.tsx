@@ -10,7 +10,7 @@ import { Button, Card, ErrorNote, Field, Input, PageHeader, Select, Sheet, Spinn
 import { api, ApiError } from "../lib/api";
 import { canManage, useAuth } from "../lib/auth";
 import { clock12, rupees, toPaise } from "../lib/format";
-import { useCurrentProperty, type Property } from "../lib/property";
+import { planDisplayName, useCurrentProperty, type Property } from "../lib/property";
 import { LogoPicker } from "../components/PropertyLogo";
 import { PoweredBy } from "../components/PoweredBy";
 import { useRoomTypes, type RoomType } from "../lib/rooms";
@@ -39,8 +39,8 @@ const settingsGroups: { title: string; rows: SettingsRow[] }[] = [
     title: "Team & reports",
     rows: [
       { id: "staff", label: "Staff & team", hint: "Logins and what each person can open", icon: Users, to: "/staff", keywords: "users team login roles" },
-      { id: "attendance", label: "Attendance", hint: "Who clocked in, and when", icon: UserCheck, to: "/reports?tab=attendance", keywords: "clock in duty present" },
-      { id: "reports", label: "Reports", hint: "Revenue, GST and payments", icon: BarChart3, to: "/reports", keywords: "revenue gst invoice money" },
+      { id: "attendance", label: "Attendance", hint: "Who clocked in, and when", icon: UserCheck, to: "/settings/reports?tab=attendance", keywords: "clock in duty present" },
+      { id: "reports", label: "Reports", hint: "Revenue, GST and payments", icon: BarChart3, to: "/settings/reports", keywords: "revenue gst invoice money" },
     ],
   },
   {
@@ -355,7 +355,7 @@ function PlanCard() {
   const s = property.subscription;
   const b = property.billing;
   if (!s || !b) return null;
-  const plan = s.plan === "annual" ? "Annual" : s.plan === "monthly" ? "Monthly" : `Every ${s.periodMonths} months`;
+  const plan = planDisplayName(s.plan, s.periodMonths);
   const ends = new Date(s.endsOn.slice(0, 10) + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
   const label: Record<string, [string, string]> = {
     trial: ["Free trial", "bg-brand-50 text-brand-700"],

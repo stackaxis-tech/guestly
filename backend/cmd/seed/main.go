@@ -107,7 +107,7 @@ func main() {
 		contact_email = $2 WHERE id = $1`, orgID, demoEmail)
 	must(err)
 	_, err = tx.Exec(ctx, `INSERT INTO subscriptions (property_id, plan, amount, period_months, is_trial, starts_on, ends_on)
-		VALUES ($1, 'annual', 89900, 12, true, current_date, current_date + 13)`, propID)
+		VALUES ($1, 'annual', 96000, 12, true, current_date, current_date + 13)`, propID)
 	must(err)
 	must(tx.Commit(ctx))
 	seedInvoices(ctx, pool)

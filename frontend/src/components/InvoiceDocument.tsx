@@ -31,6 +31,10 @@ export function InvoiceDocument({ invoice, copy }: { invoice: Invoice; copy?: st
   const taxed = doc.title === "TAX INVOICE";
   const guests = `${doc.stay.adults} adult${doc.stay.adults === 1 ? "" : "s"}${doc.stay.children > 0 ? `, ${doc.stay.children} child${doc.stay.children === 1 ? "" : "ren"}` : ""}`;
   const label = copy ?? invoice.copy;
+  const addressLines = s.addressLines ?? [];
+  const lines = doc.lines ?? [];
+  const taxSummary = doc.taxSummary ?? [];
+  const payments = invoice.payments ?? [];
 
   return (
     <article className="invoice mx-auto w-full max-w-[210mm] rounded-xl border border-line bg-paper p-5 text-ink sm:p-8 print:max-w-none print:rounded-none print:border-0 print:p-0">
@@ -41,7 +45,7 @@ export function InvoiceDocument({ invoice, copy }: { invoice: Invoice; copy?: st
           <div className="text-sm">
             <h1 className="font-display text-lg leading-tight font-bold">{s.legalName}</h1>
             {s.tradeName && s.tradeName !== s.legalName && <p className="text-muted">Trading as {s.tradeName}</p>}
-            {s.addressLines.map((l) => (
+            {addressLines.map((l) => (
               <p key={l} className="text-ink-soft">{l}</p>
             ))}
             {(s.phone || s.email) && <p className="text-ink-soft">{[s.phone, s.email].filter(Boolean).join(" · ")}</p>}
@@ -81,8 +85,8 @@ export function InvoiceDocument({ invoice, copy }: { invoice: Invoice; copy?: st
       </section>
 
       {/* Charges */}
-      <section className="overflow-x-auto py-5">
-        <table className="w-full min-w-[34rem] text-sm">
+      <section className="overflow-x-auto py-5 print:overflow-visible">
+        <table className="w-full min-w-[34rem] text-sm print:min-w-0">
           <thead>
             <tr className="border-b border-line-strong text-left text-xs font-semibold tracking-wider text-muted uppercase">
               <th className="py-2 pr-3 font-semibold">Date</th>
@@ -95,7 +99,7 @@ export function InvoiceDocument({ invoice, copy }: { invoice: Invoice; copy?: st
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {doc.lines.map((l, i) => (
+            {lines.map((l, i) => (
               <tr key={i} className="align-top">
                 <td className="tabular py-2.5 pr-3 whitespace-nowrap text-ink-soft">{lineDay(l.date)}</td>
                 <td className="py-2.5 pr-3">{l.description}</td>
@@ -113,7 +117,7 @@ export function InvoiceDocument({ invoice, copy }: { invoice: Invoice; copy?: st
       {/* Tax summary on the left, totals on the right */}
       <section className="grid gap-6 border-t border-line py-5 sm:grid-cols-2">
         <div>
-          {taxed && doc.taxSummary.length > 0 && (
+          {taxed && taxSummary.length > 0 && (
             <table className="w-full text-sm">
               <caption className="mb-1.5 text-left text-xs font-semibold tracking-wider text-muted uppercase">Tax summary</caption>
               <thead>
@@ -125,7 +129,7 @@ export function InvoiceDocument({ invoice, copy }: { invoice: Invoice; copy?: st
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {doc.taxSummary.map((t) => (
+                {taxSummary.map((t) => (
                   <tr key={t.rateBp} className="text-right">
                     <td className="py-1.5 pr-2 text-left">{pct(t.rateBp)}</td>
                     <td className="tabular py-1.5 pr-2">{rupees(t.taxable)}</td>
@@ -152,11 +156,11 @@ export function InvoiceDocument({ invoice, copy }: { invoice: Invoice; copy?: st
       {/* Settlement: read live, so a payment recorded later shows here */}
       <section className="border-t border-line py-5 text-sm">
         <h2 className="mb-1.5 text-xs font-semibold tracking-wider text-muted uppercase">Settlement</h2>
-        {invoice.payments.length === 0 ? (
+        {payments.length === 0 ? (
           <p className="text-muted">No payment received yet.</p>
         ) : (
           <ul className="divide-y divide-line">
-            {invoice.payments.map((p, i) => (
+            {payments.map((p, i) => (
               <li key={i} className="flex justify-between py-1.5">
                 <span>
                   {p.amount < 0 ? "Refund" : "Received"} · {payModeLabel[p.mode]}

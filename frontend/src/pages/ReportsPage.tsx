@@ -3,6 +3,7 @@ import { BarChart3, ChevronRight, Download, UserCheck, Users } from "lucide-reac
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button, Card, EmptyState, ErrorNote, Field, Input, PageHeader, Spinner } from "../components/ui";
+import { SubPageHeader } from "../components/mobile";
 import { roleLabel } from "../lib/auth";
 import { rupees } from "../lib/format";
 import { useCurrentProperty } from "../lib/property";
@@ -87,7 +88,7 @@ function InvoiceRow({ v, showDue }: { v: ReportInvoice; showDue?: boolean }) {
   );
 }
 
-export function ReportsPage() {
+export function ReportsPage({ fromSettings = false }: { fromSettings?: boolean }) {
   const property = useCurrentProperty();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get("tab") === "attendance" ? "attendance" : "financial";
@@ -144,10 +145,14 @@ export function ReportsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Reports"
-        description="Business metrics, financial summaries, and staff attendance records."
-      />
+      {fromSettings ? (
+        <SubPageHeader title="Reports" back="/settings" />
+      ) : (
+        <PageHeader
+          title="Reports"
+          description="Business metrics, financial summaries, and staff attendance records."
+        />
+      )}
 
       {/* Report Type Tabs */}
       <div className="mb-5 flex gap-1 border-b border-line" role="tablist">
@@ -157,7 +162,7 @@ export function ReportsPage() {
           aria-selected={tab === "financial"}
           onClick={() => {
             setTab("financial");
-            setSearchParams({});
+            setSearchParams({}, { replace: true });
           }}
           className={clsx(
             "-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors",
@@ -173,7 +178,7 @@ export function ReportsPage() {
           aria-selected={tab === "attendance"}
           onClick={() => {
             setTab("attendance");
-            setSearchParams({ tab: "attendance" });
+            setSearchParams({ tab: "attendance" }, { replace: true });
           }}
           className={clsx(
             "-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors",

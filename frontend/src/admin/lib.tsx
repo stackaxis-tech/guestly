@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "../lib/api";
-import type { Property } from "../lib/property";
+import { planDisplayName, type Property } from "../lib/property";
 
 export type Admin = { id: string; name: string; email: string };
 type AdminSession = { accessToken: string; admin: Admin };
@@ -184,8 +184,7 @@ export const billingStateMeta: Record<string, { label: string; className: string
 
 export const modeLabel: Record<Payment["mode"], string> = { upi: "UPI", bank: "Bank transfer", cash: "Cash", other: "Other" };
 
-export const planLabel = (plan: string, months: number) =>
-  plan === "annual" ? "Annual" : plan === "monthly" ? "Monthly" : `Every ${months} months`;
+export const planLabel = (plan: string, months: number) => planDisplayName(plan, months);
 
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "—";

@@ -88,6 +88,7 @@ function HotelApp() {
           <Route path="profile" element={<StaffProfilePage />} />
           <Route path="preview/:concept?" element={<PreviewPage />} />
           <Route path="settings" element={<RequireRole roles={["owner", "manager"]}><SettingsPage /></RequireRole>} />
+          <Route path="settings/reports" element={<RequireRole roles={["owner", "manager"]}><ReportsPage fromSettings /></RequireRole>} />
           <Route path="settings/:section" element={<RequireRole roles={["owner", "manager"]}><SettingsSectionPage /></RequireRole>} />
           <Route path="billing" element={<RequireRole roles={["owner", "manager"]}><BillingPage /></RequireRole>} />
         </Route>

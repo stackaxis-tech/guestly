@@ -204,7 +204,7 @@ func buildInvoiceDoc(d StayDetail, prop property.Property) InvoiceDoc {
 	if legal == "" {
 		legal = prop.Name
 	}
-	var addr []string
+	addr := []string{}
 	if prop.Address != "" {
 		addr = append(addr, prop.Address)
 	}
@@ -233,13 +233,15 @@ func buildInvoiceDoc(d StayDetail, prop property.Property) InvoiceDoc {
 		out = &now
 	}
 	doc := InvoiceDoc{
-		Title:     title,
-		Seller:    seller,
-		BillTo:    billTo,
-		GuestName: d.Guest.Name,
-		Stay: InvoiceStay{RoomNumber: d.RoomNumber, RoomType: d.RoomType, Adults: d.Adults, Children: d.Children,
+		Title:      title,
+		Seller:     seller,
+		BillTo:     billTo,
+		GuestName:  d.Guest.Name,
+		Stay:       InvoiceStay{RoomNumber: d.RoomNumber, RoomType: d.RoomType, Adults: d.Adults, Children: d.Children,
 			NightlyRate: d.NightlyRate, FoodPlan: d.FoodPlan, CheckInAt: d.CheckInAt, CheckOutAt: *out, Nights: d.Bill.Nights},
-		Footer: prop.FrontDesk.InvoiceFooter,
+		Lines:      []InvoiceLine{},
+		TaxSummary: []TaxRow{},
+		Footer:     prop.FrontDesk.InvoiceFooter,
 	}
 
 	chargeDate := map[string]time.Time{}
@@ -409,6 +411,15 @@ func (h *Handler) invoiceView(ctx context.Context, where string, args ...any) (I
 	if err := json.Unmarshal(raw, &v.Doc); err != nil {
 		return v, err
 	}
+	if v.Doc.Seller.AddressLines == nil {
+		v.Doc.Seller.AddressLines = []string{}
+	}
+	if v.Doc.Lines == nil {
+		v.Doc.Lines = []InvoiceLine{}
+	}
+	if v.Doc.TaxSummary == nil {
+		v.Doc.TaxSummary = []TaxRow{}
+	}
 	rows, err := h.DB.Query(ctx, `SELECT mode::text, amount, created_at FROM stay_payments WHERE stay_id::text = $1 ORDER BY created_at`, stayID)
 	if err != nil {
 		return v, err
@@ -420,6 +431,9 @@ func (h *Handler) invoiceView(ctx context.Context, where string, args ...any) (I
 	})
 	if err != nil {
 		return v, err
+	}
+	if v.Payments == nil {
+		v.Payments = []InvoicePayment{}
 	}
 	for _, p := range v.Payments {
 		v.Paid += p.Amount
