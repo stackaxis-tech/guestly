@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, Copy, MessageCircle, Printer } from "lucide-react";
+import { ArrowLeft, Check, Copy, ExternalLink, MessageCircle, Printer } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { InvoiceDocument } from "../components/InvoiceDocument";
@@ -79,7 +79,12 @@ export function InvoicePage() {
     <>
       {back}
       <div className="no-print mb-5 flex flex-wrap items-center gap-2">
-        {!isNative && (
+        {isNative ? (
+          // The app's web view can't print; the guest page in the phone's browser can.
+          <Button icon={<ExternalLink className="size-4" />} onClick={() => window.open(inv.shareUrl, "_blank")}>
+            Open to print
+          </Button>
+        ) : (
           <Button icon={<Printer className="size-4" />} loading={print.isPending} onClick={() => print.mutate()}>
             Print / Save as PDF
           </Button>

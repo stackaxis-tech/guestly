@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { AlertTriangle, Bell, CalendarClock, ChevronDown, Check, Clock, LogOut, MapPin, MoreHorizontal, Settings, UserCheck, UserRound, Users } from "lucide-react";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { NavLink, Outlet, useLocation, Link } from "react-router-dom";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { Logo } from "./brand/Logo";
@@ -11,6 +11,7 @@ import { useAlerts } from "../lib/alerts";
 import { roleLabel, useAuth } from "../lib/auth";
 import { menuFor } from "../lib/menu";
 import { haptic } from "../lib/native";
+import { isNative } from "../lib/platform";
 import { useCurrentProperty, useProperty } from "../lib/property";
 
 /** Lets any page (e.g. Home's "All" tile) open the More sheet. */
@@ -71,6 +72,8 @@ export function AppShell() {
           </div>
         </div>
       </header>
+
+      <OfflineBanner />
 
       <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-32 sm:px-6 lg:px-10 lg:pt-10">
         {isLoading ? (
@@ -379,6 +382,26 @@ function UserMenu() {
   );
 }
 
+function subscribeOnline(onChange: () => void) {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
+
+/** Says so before someone fills in a form that can't be saved. */
+function OfflineBanner() {
+  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine);
+  if (online) return null;
+  return (
+    <p className="no-print bg-accent-50 px-4 py-2 text-center text-[13px] font-medium text-accent-700" role="status">
+      You’re offline. Nothing can be saved until the connection is back.
+    </p>
+  );
+}
+
 /** Warns hotel staff about their Gustlog plan: trial ending, grace period, or read-only. */
 function BillingBanner() {
   const { current } = useProperty();
@@ -427,7 +450,7 @@ function BillingBanner() {
         </div>
         {manager && (
           <Link to="/settings/plan" className="pressable shrink-0 self-start rounded-lg bg-ink px-3.5 py-2 text-xs font-semibold text-paper transition hover:bg-ink/90 sm:self-center">
-            See plans
+            {isNative ? "View plan" : "See plans"}
           </Link>
         )}
       </div>
@@ -440,11 +463,11 @@ function BillingBanner() {
 
   if (isTrial && usage && usage.exceeded) {
     tone = "border-danger/30 bg-danger-bg text-danger";
-    text = `Free limit reached: ${usage.total} of ${usage.limit} entries used. Subscribe to keep adding rooms, check-ins and bookings.`;
+    text = `Free limit reached: ${usage.total} of ${usage.limit} entries used. ${isNative ? "New rooms, check-ins and bookings are paused." : "Subscribe to keep adding rooms, check-ins and bookings."}`;
     showSubscribe = true;
   } else if (b.state === "expired") {
     tone = "border-danger/30 bg-danger-bg text-danger";
-    text = "Your free trial / Gustlog plan has expired. Subscribe to continue checking guests in.";
+    text = isNative ? "Your free trial or Gustlog plan has expired. New check-ins are paused." : "Your free trial / Gustlog plan has expired. Subscribe to continue checking guests in.";
     showSubscribe = true;
   } else if (b.state === "grace") {
     tone = "border-accent-300 bg-accent-50 text-accent-700";
@@ -467,7 +490,7 @@ function BillingBanner() {
       <p className="min-w-0 flex-1 text-[13px] leading-snug text-ink-soft sm:text-sm">{text}</p>
       {showSubscribe && manager && (
         <Link to="/settings/plan" className="pressable shrink-0 rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-paper transition hover:bg-ink/90">
-          See plans
+          {isNative ? "View plan" : "See plans"}
         </Link>
       )}
     </div>

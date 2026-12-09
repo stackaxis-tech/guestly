@@ -1,6 +1,7 @@
 import { Lock } from "lucide-react";
 import { Link } from "react-router-dom";
 import { canManage, useAuth } from "../lib/auth";
+import { isNative } from "../lib/platform";
 
 /**
  * Shown instead of a form when the property can't take new entries, so staff
@@ -19,7 +20,7 @@ export function BlockedNotice({ title, body }: { title: string; body: string }) 
       <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{body}</p>
       {manager ? (
         <Link to="/settings/plan" className="pressable mt-5 inline-flex h-11 items-center rounded-lg bg-brand-700 px-5 text-sm font-semibold text-white hover:bg-brand-800">
-          See plans
+          {isNative ? "View plan" : "See plans"}
         </Link>
       ) : (
         <p className="mx-auto mt-4 max-w-sm text-sm font-medium text-ink-soft">Ask the owner or manager to renew the plan.</p>

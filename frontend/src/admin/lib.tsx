@@ -28,7 +28,10 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     adminClient.onSessionEnd(signedOut);
-    adminClient.refresh().then((s) => setState(s ? { status: "signedIn", admin: s.admin } : { status: "signedOut", admin: null }));
+    adminClient.refresh().then(
+      (s) => setState(s ? { status: "signedIn", admin: s.admin } : { status: "signedOut", admin: null }),
+      () => setState({ status: "signedOut", admin: null }),
+    );
   }, [signedOut]);
 
   const value = useMemo<Ctx>(
