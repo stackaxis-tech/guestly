@@ -19,6 +19,7 @@ jobs:
         include:
           - { ref: main, id: main, label: Gustlog main }
           - { ref: staging, id: staging, label: Gustlog staging }
+          - { ref: feat/android-hardening, id: hardening, label: Gustlog fixes }
     env:
       # Test server, plain HTTP: made-up guest data only.
       VITE_API_URL: http://43.204.102.193/api/v1
@@ -54,6 +55,9 @@ jobs:
           APP_LABEL: ${{ matrix.label }}
         run: |
           short=$(git rev-parse --short HEAD)
+          # Branches that read the version from the environment; the sed below covers the others.
+          echo "GUSTLOG_VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "GUSTLOG_VERSION_NAME=1.0-${APP_ID_SUFFIX}-${short}" >> "$GITHUB_ENV"
           sed -i "s/versionCode 1$/versionCode ${GITHUB_RUN_NUMBER}/; s/versionName \"1.0\"/versionName \"1.0-${APP_ID_SUFFIX}-${short}\"/" build.gradle
           sed -i "/applicationId \"tech.stackaxis.guestlog\"/a\\        applicationIdSuffix \".${APP_ID_SUFFIX}\"" build.gradle
           sed -i -E "s#(<string name=\"(app_name|title_activity_main)\">)Gustlog<#\\1${APP_LABEL}<#" src/main/res/values/strings.xml
