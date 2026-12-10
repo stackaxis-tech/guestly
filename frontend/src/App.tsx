@@ -7,6 +7,7 @@ import { AdminAuthProvider, useAdminAuth } from "./admin/lib";
 import { NewClientPage } from "./admin/NewClientPage";
 import { AppShell } from "./components/AppShell";
 import { LogoMark } from "./components/brand/Logo";
+import { Button } from "./components/ui";
 import { ApiError } from "./lib/api";
 import { isNative } from "./lib/platform";
 import { applyTheme } from "./lib/theme";
@@ -59,9 +60,24 @@ function RequireRole({ roles, children }: { roles: string[]; children: React.Rea
   return children;
 }
 
+/** Shown when the app starts without a connection, instead of a sign-in screen that couldn't work. */
+function Offline({ onRetry }: { onRetry: () => void }) {
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">
+      <LogoMark size={44} />
+      <h1 className="mt-5 font-display text-xl font-bold">Can’t reach Gustlog</h1>
+      <p className="mt-2 max-w-xs text-sm text-muted">Check your internet connection. You’re still signed in.</p>
+      <Button className="mt-6" onClick={onRetry}>
+        Try again
+      </Button>
+    </main>
+  );
+}
+
 function HotelApp() {
-  const { status } = useAuth();
+  const { status, retry } = useAuth();
   if (status === "loading") return <Splash />;
+  if (status === "offline") return <Offline onRetry={retry} />;
 
   if (status === "signedOut") {
     return (
@@ -94,8 +110,13 @@ function HotelApp() {
           <Route path="settings/:section" element={<RequireRole roles={["owner", "manager"]}><SettingsSectionPage /></RequireRole>} />
           {/* The old billing page now lives in Settings; keep the path for links already out there. */}
           <Route path="billing" element={<Navigate to="/settings/plan" replace />} />
-          <Route path="billing/pay/:orderId" element={<RequireRole roles={["owner", "manager"]}><TestCheckoutPage /></RequireRole>} />
-          <Route path="billing/result" element={<RequireRole roles={["owner", "manager"]}><PaymentResultPage /></RequireRole>} />
+          {/* The apps don't take plan payments (Google Play and App Store rules), so checkout is web only. */}
+          {!isNative && (
+            <>
+              <Route path="billing/pay/:orderId" element={<RequireRole roles={["owner", "manager"]}><TestCheckoutPage /></RequireRole>} />
+              <Route path="billing/result" element={<RequireRole roles={["owner", "manager"]}><PaymentResultPage /></RequireRole>} />
+            </>
+          )}
         </Route>
         {/* A signed-in user opening an invite (e.g. someone else's) is sent home. */}
         <Route path="*" element={<Navigate to="/" replace />} />

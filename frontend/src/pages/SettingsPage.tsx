@@ -18,6 +18,10 @@ import { PoweredBy } from "../components/PoweredBy";
 import { ThemePicker } from "../components/ThemePicker";
 import { useRoomTypes, type RoomType } from "../lib/rooms";
 import { modeLabel, openRazorpay, startPayment, useBillingInfo, usePlanPayments } from "../lib/billing";
+import { isNative } from "../lib/platform";
+
+/** The apps show the plan but don't sell it (store billing rules), so they don't mention paying. */
+const planBlurb = isNative ? "Billed per property. Contact Gustlog with questions about your plan." : "Billed per property. Renew online here, or contact Gustlog to change your plan.";
 
 type SectionId = "profile" | "logo" | "front-desk" | "messages" | "room-types" | "plan" | "appearance";
 
@@ -63,7 +67,7 @@ const sections: Record<SectionId, { title: string; body: string; render: (readOn
   "front-desk": { title: "Front desk, GST & stay rules", body: "Used in guest messages and on every bill.", render: (ro) => <FrontDeskCard readOnly={ro} /> },
   messages: { title: "WhatsApp messages", body: "The wording sent to guests. Staff always see a preview before WhatsApp opens.", render: (ro) => <MessagesCard readOnly={ro} /> },
   "room-types": { title: "Room types & tariffs", body: "Base nightly rates before GST. You can still adjust the rate at check-in.", render: (ro) => <RoomTypes readOnly={ro} /> },
-  plan: { title: "Gustlog plan", body: "Billed per property. Renew online here, or contact Gustlog to change your plan.", render: () => <PlanCard /> },
+  plan: { title: "Gustlog plan", body: planBlurb, render: () => <PlanCard /> },
   appearance: { title: "Appearance", body: "How Gustlog looks on this device.", render: () => <AppearanceCard /> },
 };
 
@@ -505,7 +509,7 @@ function PlanCard() {
   return (
     <div className="flex flex-col gap-4">
       <Card>
-        <SectionHeader title="Your Gustlog plan" body="Billed per property. Renew online here, or contact Gustlog to change your plan." />
+        <SectionHeader title="Your Gustlog plan" body={planBlurb} />
         <div className="px-5 py-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -547,7 +551,7 @@ function PlanCard() {
             </p>
           )}
 
-          <RenewAction propertyId={property.id} trial={s.isTrial} />
+          {!isNative && <RenewAction propertyId={property.id} trial={s.isTrial} />}
         </div>
       </Card>
 

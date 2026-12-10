@@ -4,6 +4,8 @@ import { api, hotel, type Session, type User } from "./api";
 
 type AuthState =
   | { status: "loading"; user: null }
+  /** Couldn't reach the server at start-up. The saved session is untouched. */
+  | { status: "offline"; user: null }
   | { status: "signedOut"; user: null }
   | { status: "signedIn"; user: User };
 
@@ -17,6 +19,8 @@ type RegisterData = {
 };
 
 type AuthContextValue = AuthState & {
+  /** Try restoring the session again after an offline start. */
+  retry: () => void;
   login: (email: string, password: string) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
   acceptInvite: (token: string, password: string) => Promise<void>;
@@ -35,12 +39,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: "signedOut", user: null });
   }, [qc]);
 
+  const restore = useCallback(() => {
+    setState({ status: "loading", user: null });
+    hotel.refresh().then(
+      (s) => setState(s ? { status: "signedIn", user: s.user } : { status: "signedOut", user: null }),
+      () => setState({ status: "offline", user: null }),
+    );
+  }, []);
+
   useEffect(() => {
     hotel.onSessionEnd(signedOut);
-    hotel.refresh().then((s) => {
-      setState(s ? { status: "signedIn", user: s.user } : { status: "signedOut", user: null });
-    });
-  }, [signedOut]);
+    restore();
+  }, [signedOut, restore]);
+
+  useEffect(() => {
+    if (state.status !== "offline") return;
+    window.addEventListener("online", restore);
+    return () => window.removeEventListener("online", restore);
+  }, [state.status, restore]);
 
   const start = async (s: Session) => {
     await hotel.adopt(s);
@@ -50,6 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       ...state,
+      retry: restore,
       login: async (email, password) => start(await api<Session>("/auth/login", { method: "POST", body: { email, password } })),
       register: async (data: RegisterData) => start(await api<Session>("/auth/register", { method: "POST", body: data })),
       acceptInvite: async (token, password) =>
@@ -59,7 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signedOut();
       },
     }),
-    [state, signedOut],
+    [state, signedOut, restore],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

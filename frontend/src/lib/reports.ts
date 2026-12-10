@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
 import type { PayMode } from "./stays";
+import { isNative } from "./platform";
 
 export type ReportInvoice = {
   id: string;
@@ -42,19 +43,37 @@ export const useReport = (propertyId: string, from: string, to: string) =>
     staleTime: 0,
   });
 
-/** Downloads rows as a CSV file. Amounts are written in rupees so they open cleanly in Excel. */
+/**
+ * Downloads rows as a CSV file; in the apps, whose web view ignores downloads, opens the share sheet instead.
+ * Amounts are written in rupees so they open cleanly in Excel.
+ */
 export function downloadCsv(filename: string, rows: (string | number)[][]) {
   const cell = (v: string | number) => {
     const s = String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const blob = new Blob(["﻿" + rows.map((r) => r.map(cell).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
+  const text = "﻿" + rows.map((r) => r.map(cell).join(",")).join("\n");
+  if (isNative) {
+    void shareFile(filename, text).catch((e) => {
+      // Closing the share sheet isn't a failure.
+      if (!String(e).toLowerCase().includes("cancel")) alert("Couldn’t export the file. Please try again.");
+    });
+    return;
+  }
+  const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+async function shareFile(filename: string, text: string) {
+  const { Directory, Encoding, Filesystem } = await import("@capacitor/filesystem");
+  const { Share } = await import("@capacitor/share");
+  const { uri } = await Filesystem.writeFile({ path: filename, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
+  await Share.share({ title: filename, files: [uri] });
 }
 
 export const rupeeNumber = (paise: number) => (paise / 100).toFixed(2);
