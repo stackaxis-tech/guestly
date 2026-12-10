@@ -12,3 +12,5 @@ deploy/ADMIN_CREDENTIALS.txt
 .playwright-mcp/
 # Copied from node_modules by frontend/scripts/ocr-assets.mjs
 frontend/public/ocr/
+# Written by ./gustlog.sh backup (holds guest data)
+backups/
